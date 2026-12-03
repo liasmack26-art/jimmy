@@ -186,9 +186,11 @@ struct DockBar: View {
     private func entries(_ t: Tab) -> [(String, String?, Color)] {
         switch t {
         case .todo:
-            return [("Alle", nil, .ice)] + Cat.todoCats.map { ($0.name, $0.rawValue, $0.color) }
+            let all: [(String, String?, Color)] = [("Alle", nil, Color.ice)]
+            return all + Cat.todoCats.map { c -> (String, String?, Color) in (c.name, c.rawValue, c.color) }
         case .mindmaps:
-            return [("Alle", nil, .ice)] + app.mind.groups.prefix(8).map { g in
+            let all: [(String, String?, Color)] = [("Alle", nil, Color.ice)]
+            return all + app.mind.groups.prefix(8).map { g -> (String, String?, Color) in
                 let c = app.mind.list.first { $0.group == g }.flatMap { Color(hexString: $0.color) } ?? .ice
                 return (g, g, c)
             }
