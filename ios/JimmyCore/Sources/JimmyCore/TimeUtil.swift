@@ -59,12 +59,18 @@ enum TimeUtil {
     /// Minuten seit Mitternacht (Berlin) für `now`.
     static func minuteOfDay(_ now: Date = Date()) -> Int {
         let c = cal.dateComponents([.hour, .minute], from: now)
-        return (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let h: Int = c.hour ?? 0
+        let m: Int = c.minute ?? 0
+        return h * 60 + m
     }
 
     static func secondOfDay(_ now: Date = Date()) -> Double {
         let c = cal.dateComponents([.hour, .minute, .second], from: now)
-        return Double((c.hour ?? 0) * 3600 + (c.minute ?? 0) * 60 + (c.second ?? 0))
+        let h: Int = c.hour ?? 0
+        let m: Int = c.minute ?? 0
+        let sec: Int = c.second ?? 0
+        let total: Int = h * 3600 + m * 60 + sec
+        return Double(total)
     }
 
     static func addDays(_ s: String, _ n: Int) -> String {
