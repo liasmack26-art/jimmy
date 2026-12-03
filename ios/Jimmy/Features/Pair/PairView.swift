@@ -52,7 +52,7 @@ struct PairView: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.ice)
-                    .disabled(code.filter(\.isLetterOrDigit).count < 6 || busy)
+                    .disabled(code.filter({ $0.isLetter || $0.isNumber }).count < 6 || busy)
                 }
                 .padding(20)
                 .glassCard(.ice, radius: 30, strength: 0.08)

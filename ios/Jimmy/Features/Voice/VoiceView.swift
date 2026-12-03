@@ -23,65 +23,10 @@ struct VoiceView: View {
             let top = CGPoint(x: g.size.width / 2, y: g.safeAreaInsets.top + 22)
             ZStack(alignment: .top) {
                 Color.black.opacity(0.55).ignoresSafeArea()
-
-                if island {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 14) {
-                            if let p = showProposal { ProposalCard(proposal: p, blocks: app.day.blocks) { closeIsland() } }
-                            if let t = showText {
-                                Text(markdown(t)).font(.jBody).foregroundStyle(Color.fg)
-                                    .padding(16)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .glassCard(nil, radius: 24, strength: 0)
-                            }
-                            if !toolsUsed.isEmpty {
-                                Text(toolsUsed.joined(separator: " · ")).font(.jMini).foregroundStyle(Color.fg3)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.top, g.safeAreaInsets.top + 60)
-                        .padding(.bottom, 40)
-                    }
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                TimelineView(.animation) { ctx in
-                    let t = ctx.date.timeIntervalSinceReferenceDate
-                    let lobes = sim.step(target: voice.bands, now: t, idle: voice.phase == .thinking)
-                    ZStack {
-                        OrbShape(lobes: lobes, energy: Double(voice.energy) + (voice.phase == .thinking ? 0.15 + 0.1 * sin(t * 3) : 0), time: t)
-                        if island { SpeechLines(bands: lobes, active: voice.phase == .speaking || voice.phase == .listening) }
-                    }
-                    .frame(width: island ? 150 : 270, height: island ? 40 : 270)
-                    .contentShape(island ? AnyShape(Capsule()) : AnyShape(Circle()))
-                    .position(island ? top : center)
-                    .onTapGesture { orbTapped() }
-                    .scaleEffect(appeared ? 1 : 0.15, anchor: .bottomTrailing)
-                }
-                .ignoresSafeArea()
-                .accessibilityLabel(island ? "Kugel wieder groß machen" : "Jimmy-Kugel, antippen zum Sprechen")
-                .accessibilityAddTraits(.isButton)
-
-                if !island {
-                    VStack(spacing: 10) {
-                        Text(statusText).font(.jSmall.weight(.semibold)).foregroundStyle(statusColor)
-                        Text(caption).font(.system(size: 17)).foregroundStyle(Color.fg)
-                            .multilineTextAlignment(.center).lineLimit(6)
-                            .padding(.horizontal, 28)
-                            .animation(.default, value: caption)
-                    }
-                    .frame(width: g.size.width)
-                    .position(x: g.size.width / 2, y: center.y + 210)
-                    .textShadow()
-                    .transition(.opacity)
-                }
-
-                HStack {
-                    Spacer()
-                    SphereButton(symbol: "xmark", size: 44, label: "Schließen") { close() }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, island ? 64 : 8)
+                if island { islandContent(topInset: g.safeAreaInsets.top) }
+                orb(center: center, top: top)
+                if !island { captionView(width: g.size.width, y: center.y + 210) }
+                closeRow
             }
         }
         .background(RockBackground())
@@ -93,6 +38,79 @@ struct VoiceView: View {
             // Gespräch: nach Jimmys Antwort direkt wieder zuhören
             if old == .speaking && new == .idle && !island { Task { await voice.startListening() } }
         }
+    }
+
+    private func islandContent(topInset: CGFloat) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let p = showProposal { ProposalCard(proposal: p, blocks: app.day.blocks) { closeIsland() } }
+                if let t = showText {
+                    Text(markdown(t)).font(.jBody).foregroundStyle(Color.fg)
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .glassCard(nil, radius: 24, strength: 0)
+                }
+                if !toolsUsed.isEmpty {
+                    Text(toolsUsed.joined(separator: " · ")).font(.jMini).foregroundStyle(Color.fg3)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, topInset + 60)
+            .padding(.bottom, 40)
+        }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func orbEnergy(_ t: Double) -> Double {
+        let base = Double(voice.energy)
+        guard voice.phase == .thinking else { return base }
+        return base + 0.15 + 0.1 * sin(t * 3)
+    }
+
+    private func orb(center: CGPoint, top: CGPoint) -> some View {
+        let size: CGSize = island ? CGSize(width: 150, height: 40) : CGSize(width: 270, height: 270)
+        let shape: AnyShape = island ? AnyShape(Capsule()) : AnyShape(Circle())
+        let pos: CGPoint = island ? top : center
+        let speaking: Bool = voice.phase == .speaking || voice.phase == .listening
+        let label: String = island ? "Kugel wieder groß machen" : "Jimmy-Kugel, antippen zum Sprechen"
+        return TimelineView(.animation) { ctx in
+            let t: Double = ctx.date.timeIntervalSinceReferenceDate
+            let lobes: [Double] = sim.step(target: voice.bands, now: t, idle: voice.phase == .thinking)
+            ZStack {
+                OrbShape(lobes: lobes, energy: orbEnergy(t), time: t)
+                if island { SpeechLines(bands: lobes, active: speaking) }
+            }
+            .frame(width: size.width, height: size.height)
+            .contentShape(shape)
+            .position(pos)
+            .onTapGesture { orbTapped() }
+            .scaleEffect(appeared ? 1 : 0.15, anchor: .bottomTrailing)
+        }
+        .ignoresSafeArea()
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func captionView(width: CGFloat, y: CGFloat) -> some View {
+        VStack(spacing: 10) {
+            Text(statusText).font(.jSmall.weight(.semibold)).foregroundStyle(statusColor)
+            Text(caption).font(.system(size: 17)).foregroundStyle(Color.fg)
+                .multilineTextAlignment(.center).lineLimit(6)
+                .padding(.horizontal, 28)
+        }
+        .frame(width: width)
+        .position(x: width / 2, y: y)
+        .textShadow()
+        .transition(.opacity)
+    }
+
+    private var closeRow: some View {
+        HStack {
+            Spacer()
+            SphereButton(symbol: "xmark", size: 44, label: "Schließen") { close() }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, island ? 64 : 8)
     }
 
     private var statusText: String {
