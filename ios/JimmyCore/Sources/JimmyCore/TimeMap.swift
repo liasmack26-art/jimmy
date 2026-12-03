@@ -52,7 +52,7 @@ struct TimeMap: Equatable, Sendable {
         if let m = sleep.filter({ $0.startMin == 0 }).max(by: { $0.endMin < $1.endMin }), m.endMin > 60 {
             r.append(Fold(from: 0, to: m.endMin, open: morningOpen ? 1 : 0))
         }
-        if let e = sleep.filter({ $0.endMin >= 1440 }).min(by: { $0.startMin < $1.startMin }), e.startMin < 1380, e.startMin > (r.first?.to ?? 0) {
+        if let e = sleep.filter({ $0.endMin >= 1440 }).min(by: { $0.startMin < $1.startMin }), (e.startMin < 1380), (e.startMin > (r.first?.to ?? 0)) {
             r.append(Fold(from: e.startMin, to: 1440, open: eveningOpen ? 1 : 0))
         }
         return r

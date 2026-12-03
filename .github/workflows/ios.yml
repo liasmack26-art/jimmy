@@ -39,8 +39,10 @@ jobs:
         run: brew install xcodegen ldid
 
       - name: Tests (Modelle, SSE, Zeitachse, Mindmap-Layout)
+        id: tests
+        continue-on-error: true
         working-directory: ios/JimmyCore
-        run: swift test
+        run: swift test 2>&1 | tee ../test.log; exit ${PIPESTATUS[0]}
 
       - name: Projekt erzeugen
         working-directory: ios
@@ -60,7 +62,9 @@ jobs:
       - name: Fehler zeigen
         if: failure()
         working-directory: ios
-        run: grep -E "error:" build.log | head -80 || true
+        run: |
+          grep -E "error:" build.log | sort -u | head -120 || true
+          grep -E "error:|failed" test.log | sort -u | head -60 || true
 
       - name: IPA packen (Entitlements per ldid, SideStore signiert selbst)
         working-directory: ios
@@ -89,7 +93,7 @@ jobs:
             ios/apps.json
 
       - name: Release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.tests.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -97,3 +101,9 @@ jobs:
             --title "Jimmy $VERSION" \
             --notes "Jimmy.ipa in SideStore öffnen (My Apps → +). Anleitung: ios/INSTALLIEREN-APP.md" \
             --latest
+
+      - name: Testergebnis
+        if: steps.tests.outcome != 'success'
+        run: |
+          grep -E "error|failed" ios/test.log | sort -u | head -60
+          exit 1
