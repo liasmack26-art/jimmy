@@ -1,0 +1,1 @@
+{"morning_briefing_time":"06:30","quiet_hours":{"from":"22:00","to":"06:00"},"push":{"briefing":true,"block":true,"prep":true,"todo":true,"claude":true,"proposal":true},"prep_minutes_before":10,"period_times":[{"n":1,"start":"07:45","end":"08:30"}],"budget_usd":100.0,"todo_reminder_after_postpones":3}

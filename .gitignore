@@ -1,0 +1,44 @@
+# Geheimnisse und Daten nie ins (oeffentliche) Repo
+*.env
+.env*
+jimmy.env
+*.token
+melder.json
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+backup/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# App
+node_modules/
+
+# Prototypen enthalten private Demo-Daten
+design/*.html
+
+# iOS-Build (Projekt erzeugt xcodegen)
+ios/build/
+ios/out/
+ios/*.xcodeproj/
+ios/Jimmy.ipa
+ios/apps.json
+ios/build.log
+ios/JimmyCore/.build/
+ios/JimmyCore/.swiftpm/
+ios/Jimmy/Info.plist
+ios/JimmyWidget/Info.plist
+DerivedData/
+app/dist/
+*.pem
+*.key
+.DS_Store
+.claude/
+.vscode/
+*.log

@@ -1,0 +1,1 @@
+[{"id":117,"role":"user","text":"Hallo","created":"2026-12-03T10:00:00+01:00"},{"id":118,"role":"assistant","text":"Hi","tools":["tagesplan_lesen"],"created":"2026-12-03T10:00:05+01:00"}]

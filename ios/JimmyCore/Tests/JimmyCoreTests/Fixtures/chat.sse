@@ -1,0 +1,13 @@
+event: start
+data: {"conversation_id": 2, "message_id": 118}
+
+event: delta
+data: {"text": "Heute hast du "}
+
+: ping
+
+event: tool
+data: {"name": "tagesplan_lesen", "status": "start", "label": "Schaue in deinen Tagesplan"}
+
+event: done
+data: {"message_id": 119, "cost_usd": 0.031, "input_tokens": 5210, "output_tokens": 240, "cache_read_tokens": 4800}

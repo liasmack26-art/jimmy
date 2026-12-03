@@ -1,0 +1,100 @@
+name: Jimmy
+options:
+  bundleIdPrefix: de.lias
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    SWIFT_STRICT_CONCURRENCY: minimal
+
+targets:
+  Jimmy:
+    type: application
+    platform: iOS
+    sources:
+      - path: Jimmy
+      - path: Shared
+      - path: JimmyCore/Sources/JimmyCore
+    info:
+      path: Jimmy/Info.plist
+      properties:
+        CFBundleDisplayName: Jimmy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: de.lias.jimmy
+            CFBundleURLSchemes: [jimmy]
+        LSApplicationQueriesSchemes: [ntfy]
+        UIBackgroundModes: [location, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [de.lias.jimmy.refresh]
+        NSLocationWhenInUseUsageDescription: "Jimmy plant deinen Tag nach deinem Ort, z. B. wenn du im Gym oder in der Schule bist."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Jimmy merkt im Hintergrund, wenn du zu Hause, in der Schule oder im Gym ankommst oder gehst, und plant passend um."
+        NSMicrophoneUsageDescription: "Damit du mit Jimmy sprechen kannst."
+        NSSpeechRecognitionUsageDescription: "Jimmy versteht dich mit der Apple-Spracherkennung."
+        NSMotionUsageDescription: "Beim Neigen wandert das Licht über das Glas."
+        ITSAppUsesNonExemptEncryption: false
+        ALTAppGroups: [group.de.lias.jimmy]
+    entitlements:
+      path: Jimmy/Jimmy.entitlements
+      properties:
+        com.apple.security.application-groups: [group.de.lias.jimmy]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.lias.jimmy
+        PRODUCT_NAME: Jimmy
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "NO"
+    dependencies:
+      - target: JimmyWidget
+        embed: true
+
+  JimmyWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: JimmyWidget
+      - path: Shared
+      - path: JimmyCore/Sources/JimmyCore
+    info:
+      path: JimmyWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Jimmy
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        ALTAppGroups: [group.de.lias.jimmy]
+    entitlements:
+      path: JimmyWidget/JimmyWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.de.lias.jimmy]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.lias.jimmy.widget
+        PRODUCT_NAME: JimmyWidget
+        SKIP_INSTALL: "YES"
+
+schemes:
+  Jimmy:
+    build:
+      targets:
+        Jimmy: all
+        JimmyWidget: all
