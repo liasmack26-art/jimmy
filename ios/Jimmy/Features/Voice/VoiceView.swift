@@ -31,7 +31,7 @@ struct VoiceView: View {
         }
         .background(RockBackground())
         .animation(Springs.orb, value: island)
-        .haptic(.impact(weight: .soft), trigger: tick)
+        .haptic(.impact(weight: .light), trigger: tick)
         .task { await start() }
         .onDisappear { voice.stopAll() }
         .onChange(of: voice.phase) { old, new in
