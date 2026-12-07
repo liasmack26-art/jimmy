@@ -20,7 +20,7 @@ struct SchoolView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     PageHeader(title: "Schule", sub: TimeUtil.longDay(store.date))
                     if let b = store.state.banner { OfflineBanner(text: b) { Task { await store.load() } } }
-                    TimelineView(.periodic(from: .now, by: 20)) { ctx in
+                    TimelineView(.everyMinute) { ctx in
                         let m = TimeUtil.minuteOfDay(ctx.date)
                         VStack(alignment: .leading, spacing: 14) {
                             NowCard(lessons: lessons, minute: isToday ? m : -1, holiday: store.day?.holiday)

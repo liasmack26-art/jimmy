@@ -29,7 +29,7 @@ struct TodoView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     PageHeader(title: "Todo", sub: subtitle) {
                         SphereButton(symbol: "plus", size: 44, label: "Neues Todo") { showNew = true }
                     }
@@ -210,11 +210,12 @@ struct TodoRow: View {
                     .font(.jBody)
                     .foregroundStyle(checked ? Color.fg3 : Color.fg)
                     .overlay(alignment: .leading) {
-                        GeometryReader { g in
-                            Capsule().fill(Color.iceHi)
-                                .frame(width: g.size.width * strike, height: 1.6)
-                                .shadow(color: .ice, radius: 3)
-                                .offset(y: min(11, g.size.height / 2))
+                        if checked {
+                            GeometryReader { g in
+                                Capsule().fill(Color.iceHi)
+                                    .frame(width: g.size.width * strike, height: 1.6)
+                                    .offset(y: min(11, g.size.height / 2))
+                            }
                         }
                     }
                 if let days = staleDays, days >= 7 {
@@ -301,7 +302,7 @@ struct CheckCircle: View {
             Circle().strokeBorder(Color.fg.opacity(0.5), lineWidth: 1.5)
             Circle().fill(LinearGradient(colors: [.iceHi, .ice], startPoint: .top, endPoint: .bottom))
                 .scaleEffect(on ? 1 : 0.2).opacity(on ? 1 : 0)
-                .shadow(color: .ice.opacity(0.7), radius: on ? 6 : 0)
+
             Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.iceInk)
                 .scaleEffect(on ? 1 : 0.4).opacity(on ? 1 : 0)
         }

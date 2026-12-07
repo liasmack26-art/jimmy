@@ -9,7 +9,7 @@ struct PixelSprite: View {
 
     var body: some View {
         let w = rows.first?.count ?? 0
-        Canvas(rendersAsynchronously: false) { ctx, _ in
+        Canvas(opaque: false, rendersAsynchronously: false) { ctx, _ in
             for (y, row) in rows.enumerated() {
                 for (x, ch) in row.enumerated() {
                     guard ch != ".", let c = palette[ch] else { continue }
@@ -40,23 +40,35 @@ struct Snail: View {
     var crawling = false
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.13)) { ctx in
-            let frame = crawling ? Int(ctx.date.timeIntervalSinceReferenceDate / 0.13) % 2 : 0
-            PixelSprite(rows: frame == 0 ? Sprites.snailA : Sprites.snailB, palette: Sprites.snailPalette, pixelW: pixel, pixelH: pixel)
+        // Nur beim Kriechen läuft ein Timer; sonst ein statisches Bild (vorher lief jede Schnecke dauernd mit 8 fps).
+        Group {
+            if crawling {
+                TimelineView(.periodic(from: .now, by: 0.13)) { ctx in
+                    let frame = Int(ctx.date.timeIntervalSinceReferenceDate / 0.13) % 2
+                    PixelSprite(rows: frame == 0 ? Sprites.snailA : Sprites.snailB, palette: Sprites.snailPalette, pixelW: pixel, pixelH: pixel)
+                }
+            } else {
+                PixelSprite(rows: Sprites.snailA, palette: Sprites.snailPalette, pixelW: pixel, pixelH: pixel)
+            }
         }
-        .shadow(color: .black.opacity(0.6), radius: 1, y: 1)
     }
 }
 
 /// Clawd (Claude-Code-Maskottchen), Pixel 3 × 6 wie eine Terminalzelle, blinzelt.
 struct Clawd: View {
+    @State private var blink = false
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.15)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4.2)
-            let blink = t > 4.0
-            PixelSprite(rows: blink ? Sprites.clawdB : Sprites.clawdA, palette: Sprites.clawdPalette, pixelW: 3, pixelH: 6)
-        }
-        .accessibilityLabel("Claude")
+        PixelSprite(rows: blink ? Sprites.clawdB : Sprites.clawdA, palette: Sprites.clawdPalette, pixelW: 3, pixelH: 6)
+            .accessibilityLabel("Claude")
+            .task {
+                // blinzelt alle ~4 s (statt 7 Neuzeichnungen pro Sekunde)
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(4))
+                    blink = true
+                    try? await Task.sleep(for: .milliseconds(160))
+                    blink = false
+                }
+            }
     }
 }
 

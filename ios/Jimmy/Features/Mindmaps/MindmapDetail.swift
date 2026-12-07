@@ -115,17 +115,18 @@ struct MindmapDetail: View {
     @ViewBuilder private func map(_ layout: RadialLayout, root: MindNode, center: CGPoint) -> some View {
         let byId = Dictionary(layout.items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         ZStack {
-            ForEach(layout.items.filter { $0.parent != nil }, id: \.id) { it in
-                if let p = byId[it.parent!] {
-                    let c = color(it.id, root: root)
-                    LightThread(from: CGPoint(x: center.x + p.x, y: center.y + p.y), to: CGPoint(x: center.x + it.x, y: center.y + it.y))
-                        .stroke(c.opacity(0.22), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .blur(radius: 3)
-                        .overlay(
-                            LightThread(from: CGPoint(x: center.x + p.x, y: center.y + p.y), to: CGPoint(x: center.x + it.x, y: center.y + it.y))
-                                .stroke(c.opacity(0.85), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
-                        )
+            // Fäden ohne Blur pro Faden (der Blur war bei vielen Ästen sehr teuer)
+            ZStack {
+                ForEach(layout.items.filter { $0.parent != nil }, id: \.id) { it in
+                    if let p = byId[it.parent!] {
+                        let c = color(it.id, root: root)
+                        let a = CGPoint(x: center.x + p.x, y: center.y + p.y), b = CGPoint(x: center.x + it.x, y: center.y + it.y)
+                        ZStack {
+                            LightThread(from: a, to: b).stroke(c.opacity(0.15), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            LightThread(from: a, to: b).stroke(c.opacity(0.85), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                        }
                         .transition(.opacity)
+                    }
                 }
             }
             ForEach(layout.items, id: \.id) { it in

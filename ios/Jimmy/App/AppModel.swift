@@ -67,10 +67,18 @@ final class AppModel {
         }
     }
 
+    @ObservationIgnored private var clearPrevTask: Task<Void, Never>?
+
     func select(_ t: Tab) {
         guard t != tab else { return }
         previousTab = tab
         withAnimation(Springs.page) { tab = t }
+        // nach dem Federn die alte Seite abbauen
+        clearPrevTask?.cancel()
+        clearPrevTask = Task {
+            try? await Task.sleep(for: .milliseconds(650))
+            if !Task.isCancelled { previousTab = tab }
+        }
     }
 
     func showToast(_ s: String) {
@@ -141,11 +149,14 @@ final class AppModel {
     func startPolling() {
         pollTask?.cancel()
         pollTask = Task {
+            // Claude-Tab alle 20 s, Tag nur jede Minute (vorher alle 12 s mit 3 Anfragen + Widget-Reload)
+            var n = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(12))
+                try? await Task.sleep(for: .seconds(20))
                 if Task.isCancelled { break }
-                if tab == .claude { await claude.load() }
-                if tab == .tag, day.date == TimeUtil.today() { await day.load() }
+                n += 1
+                if tab == .claude && !showChat && !showVoice { await claude.load() }
+                if n % 3 == 0, tab == .tag, day.date == TimeUtil.today(), !showChat, !showVoice { await day.load() }
             }
         }
     }

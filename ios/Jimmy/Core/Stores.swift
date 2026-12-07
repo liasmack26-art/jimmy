@@ -38,8 +38,8 @@ final class DayStore {
         defer { state.loading = false }
         do {
             let p: DayPlan = try await API.shared.get(path)
-            plan = p
-            state.error = nil; state.staleSince = nil
+            if plan != p { plan = p }   // nur bei Änderung neu zeichnen
+            if state.error != nil || state.staleSince != nil { state.error = nil; state.staleSince = nil }
             if date == TimeUtil.today() { Widgets.update(blocks: p.blocks) }
         } catch {
             state.error = APIError.friendly(error)
@@ -52,11 +52,11 @@ final class DayStore {
     func loadWeek() async {
         let q: [String: String?] = ["start": weekStart]
         if week?.start != weekStart, let c: (WeekPlan, Date) = API.shared.cached("/api/week", query: q) { week = c.0 }
-        if let w: WeekPlan = try? await API.shared.get("/api/week", query: q) { week = w }
+        if let w: WeekPlan = try? await API.shared.get("/api/week", query: q), w != week { week = w }
     }
 
     func loadProposals() async {
-        if let p: [Proposal] = try? await API.shared.get("/api/proposals", query: ["status": "offen"]) { openProposals = p }
+        if let p: [Proposal] = try? await API.shared.get("/api/proposals", query: ["status": "offen"]), p != openProposals { openProposals = p }
     }
 
     func select(_ d: String) async {
@@ -131,13 +131,14 @@ final class TodoStore {
         state.loading = true
         defer { state.loading = false }
         do {
-            todos = try await API.shared.get("/api/todos", query: ["done": "false"])
-            state.error = nil; state.staleSince = nil
+            let t: [Todo] = try await API.shared.get("/api/todos", query: ["done": "false"])
+            if t != todos { todos = t }
+            if state.error != nil || state.staleSince != nil { state.error = nil; state.staleSince = nil }
             Widgets.update(todos: todos)
         } catch {
             state.error = APIError.friendly(error)
         }
-        if let r: [Todo] = try? await API.shared.get("/api/todos", query: ["status": "abgelehnt"]) { rejected = r }
+        if let r: [Todo] = try? await API.shared.get("/api/todos", query: ["status": "abgelehnt"]), r != rejected { rejected = r }
     }
 
     func add(_ t: NewTodo) async throws -> TodoCreateResponse {
@@ -198,8 +199,9 @@ final class SchoolStore {
         state.loading = true
         defer { state.loading = false }
         do {
-            day = try await API.shared.get("/api/school/day", query: dq)
-            state.error = nil; state.staleSince = nil
+            let d: SchoolDay = try await API.shared.get("/api/school/day", query: dq)
+            if d != day { day = d }
+            if state.error != nil || state.staleSince != nil { state.error = nil; state.staleSince = nil }
         } catch {
             state.error = APIError.friendly(error)
         }
@@ -207,10 +209,13 @@ final class SchoolStore {
         async let ex: [Exam]? = try? API.shared.get("/api/school/exams", query: ["upcoming": "true"])
         async let hw: [Homework]? = try? API.shared.get("/api/school/homework", query: ["done": "false"])
         async let gr: Grades? = try? API.shared.get("/api/school/grades")
-        if let v = await tt { timetable = v }
-        if let v = await ex { exams = v.sorted { $0.date < $1.date } }
-        if let v = await hw { homework = v }
-        if let v = await gr { grades = v }
+        if let v = await tt, v != timetable { timetable = v }
+        if let raw = await ex {
+            let v = raw.sorted { $0.date < $1.date }
+            if v != exams { exams = v }
+        }
+        if let v = await hw, v != homework { homework = v }
+        if let v = await gr, v != grades { grades = v }
     }
 
     func homeworkDone(_ h: Homework) async throws {
@@ -281,12 +286,13 @@ final class MindStore {
         state.loading = true
         defer { state.loading = false }
         do {
-            list = try await API.shared.get("/api/mindmaps")
-            state.error = nil; state.staleSince = nil
+            let l: [MindmapInfo] = try await API.shared.get("/api/mindmaps")
+            if l != list { list = l }
+            if state.error != nil || state.staleSince != nil { state.error = nil; state.staleSince = nil }
         } catch {
             state.error = APIError.friendly(error)
         }
-        if let a: MindNode = try? await API.shared.get("/api/mindmaps/about-me") { aboutMe = a }
+        if let a: MindNode = try? await API.shared.get("/api/mindmaps/about-me"), a != aboutMe { aboutMe = a }
     }
 
     func note(_ path: String) async throws -> NoteMap {
@@ -344,8 +350,9 @@ final class ClaudeStore {
         state.loading = true
         defer { state.loading = false }
         do {
-            overview = try await API.shared.get("/api/claude/overview")
-            state.error = nil; state.staleSince = nil
+            let o: ClaudeOverview = try await API.shared.get("/api/claude/overview")
+            if o != overview { overview = o }
+            if state.error != nil || state.staleSince != nil { state.error = nil; state.staleSince = nil }
         } catch {
             state.error = APIError.friendly(error)
         }
@@ -373,18 +380,22 @@ final class ClaudeStore {
 enum Widgets {
     private static var lastBlocks: [Block]?
     private static var lastTodos: [Todo]?
+    private static var lastSaved: WidgetSnapshot?
 
     /// Schnappschuss für das Widget schreiben (nur mit App Group möglich).
     static func update(blocks: [Block]? = nil, todos: [Todo]? = nil) {
         if let blocks { lastBlocks = blocks }
         if let todos { lastTodos = todos }
-        let old = SharedStore.load()
-        let snap = WidgetSnapshot(saved: Date(),
-                                  blocks: lastBlocks ?? old?.blocks ?? [],
-                                  todos: DayLogic.topTodos(lastTodos ?? old?.todos ?? [], limit: 5))
+        let old = lastSaved ?? SharedStore.load()
+        let newBlocks = lastBlocks ?? old?.blocks ?? []
+        let newTodos = DayLogic.topTodos(lastTodos ?? old?.todos ?? [], limit: 5)
+        // Nur bei echter Änderung schreiben + Widget neu laden (vorher bei jedem Polling alle 12 s)
+        guard newBlocks != old?.blocks || newTodos != old?.todos else { return }
+        let snap = WidgetSnapshot(saved: Date(), blocks: newBlocks, todos: newTodos)
+        lastSaved = snap
         SharedStore.save(snap)
         WidgetCenter.shared.reloadAllTimelines()
-        if let blocks { LocalNotes.scheduleBlockEnds(blocks) }
+        if blocks != nil { LocalNotes.scheduleBlockEnds(newBlocks) }
     }
 
     /// Im Hintergrund (Standort-Weckruf, BGAppRefresh): frische Daten holen.

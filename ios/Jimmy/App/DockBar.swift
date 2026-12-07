@@ -324,7 +324,7 @@ struct TabIcon: View {
             }
         }
         .foregroundStyle(active ? Color.ice : Color.fg.opacity(0.86))
-        .shadow(color: active ? Color.ice.opacity(0.65) : .clear, radius: 6)
+        .background { if active { Circle().fill(Color.ice.opacity(0.16)).frame(width: 40, height: 40) } }
         .animation(Springs.lens, value: active)
     }
 }

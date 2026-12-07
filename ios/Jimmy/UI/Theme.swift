@@ -108,8 +108,9 @@ extension Font {
 extension View {
     /// Textschatten wie im Prototyp (--ts).
     func textShadow() -> some View {
-        self.shadow(color: .black.opacity(0.55), radius: 1, x: 0, y: 1)
-            .shadow(color: .black.opacity(0.3), radius: 7)
+        // nur ein kleiner Schatten: die zweite, weiche Schattenebene (Radius 7) war auf vielen
+        // Containern teuer (Offscreen-Rendering pro Frame)
+        self.shadow(color: .black.opacity(0.5), radius: 1, x: 0, y: 1)
     }
 }
 

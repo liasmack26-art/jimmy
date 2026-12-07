@@ -1,15 +1,20 @@
 import SwiftUI
 import CoreMotion
+import UIKit
 
 // MARK: - Licht (Neigen = Licht wandert)
 
+/// Neigen verschiebt nur einen weichen Lichtfleck im Hintergrund.
+/// Gedrosselt: höchstens 12 Updates/s und nur bei spürbarer Änderung (Leistung, Stand 1.0.7).
 @Observable
 final class LightModel {
     /// Lichtrichtung (-1…1), Standard von links oben.
     var x: Double = -0.35
     var y: Double = -0.9
-    private let motion = CMMotionManager()
-    private var running = false
+    @ObservationIgnored private let motion = CMMotionManager()
+    @ObservationIgnored private var running = false
+    @ObservationIgnored private var sx: Double = -0.35
+    @ObservationIgnored private var sy: Double = -0.9
 
     var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "tilt") as? Bool ?? true }
@@ -19,17 +24,17 @@ final class LightModel {
     func start() {
         guard enabled, !running, motion.isDeviceMotionAvailable else { return }
         running = true
-        motion.deviceMotionUpdateInterval = 1.0 / 30.0
+        motion.deviceMotionUpdateInterval = 1.0 / 12.0
         motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
             guard let self, let g = m?.gravity else { return }
-            // Neigen nach links/rechts/vorne verschiebt das Licht
             let tx = max(-1, min(1, -0.35 + g.x * 0.9))
             let ty = max(-1, min(1, -0.9 - (g.y + 0.6) * 0.7))
-            let nx = self.x + (tx - self.x) * 0.18
-            let ny = self.y + (ty - self.y) * 0.18
-            if abs(nx - self.x) > 0.004 || abs(ny - self.y) > 0.004 {
-                self.x = nx
-                self.y = ny
+            self.sx += (tx - self.sx) * 0.35
+            self.sy += (ty - self.sy) * 0.35
+            // nur veröffentlichen, wenn es sichtbar etwas ändert
+            if abs(self.sx - self.x) > 0.03 || abs(self.sy - self.y) > 0.03 {
+                self.x = (self.sx * 50).rounded() / 50
+                self.y = (self.sy * 50).rounded() / 50
             }
         }
     }
@@ -37,25 +42,120 @@ final class LightModel {
     func stop() {
         motion.stopDeviceMotionUpdates()
         running = false
-        withAnimation(Springs.soft) { x = -0.35; y = -0.9 }
+        x = -0.35; y = -0.9; sx = x; sy = y
     }
 }
 
 // MARK: - Hintergrund
 
-/// Fast schwarzer Fels, nur angedeutet. Licht folgt dem Neigen.
+/// Fels-Textur: einmal im Hintergrund berechnet (statt Shader pro Frame) und zwischengespeichert.
+enum RockTexture {
+    nonisolated(unsafe) private static var cached: UIImage?
+    private static let w = 300, h = 650
+
+    static var image: UIImage? { cached }
+
+    /// Erzeugt die Textur (einmal pro App-Start, danach aus dem Cache-Ordner).
+    static func prepare() async {
+        if cached != nil { return }
+        let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("rock-v2.png")
+        if let d = try? Data(contentsOf: url), let img = UIImage(data: d) { cached = img; return }
+        let img = await Task.detached(priority: .utility) { render() }.value
+        cached = img
+        if let img, let d = img.pngData() { try? d.write(to: url, options: .atomic) }
+    }
+
+    private static func hash(_ x: Int, _ y: Int) -> Double {
+        var n = UInt32(truncatingIfNeeded: x &* 374761393 &+ y &* 668265263)
+        n = (n ^ (n >> 13)) &* 1274126177
+        return Double(n ^ (n >> 16)) / Double(UInt32.max)
+    }
+
+    private static func noise(_ x: Double, _ y: Double) -> Double {
+        let xi = Int(floor(x)), yi = Int(floor(y))
+        var fx = x - floor(x), fy = y - floor(y)
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+        let a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1)
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy
+    }
+
+    private static func fbm(_ x: Double, _ y: Double) -> Double {
+        var s = 0.0, amp = 0.5, px = x, py = y
+        for _ in 0..<4 { s += amp * noise(px, py); px = px * 1.93 + 3.1; py = py * 1.93 + 1.7; amp *= 0.5 }
+        return s
+    }
+
+    private static func render() -> UIImage? {
+        var height = [Double](repeating: 0, count: w * h)
+        for y in 0..<h {
+            for x in 0..<w {
+                let px = Double(x) / 60, py = Double(y) / 60
+                let wx = fbm(px * 0.8 + 7, py * 0.8), wy = fbm(px * 0.8, py * 0.8 + 13)
+                let r = 1 - abs(noise(px * 2.3 + 5, py * 2.3) * 2 - 1)
+                height[y * w + x] = fbm(px + wx * 1.6, py + wy * 1.6) + 0.18 * r * r
+            }
+        }
+        var px = [UInt8](repeating: 255, count: w * h * 4)
+        let L = (-0.35, -0.75, 0.56)
+        for y in 0..<h {
+            for x in 0..<w {
+                let i = y * w + x
+                let hx = height[y * w + min(w - 1, x + 1)] - height[i]
+                let hy = height[min(h - 1, y + 1) * w + x] - height[i]
+                let nx = -hx * 9, ny = -hy * 9, nz = 1.0
+                let n = (nx * nx + ny * ny + nz * nz).squareRoot()
+                let dif = max(0, (nx * L.0 + ny * L.1 + nz * L.2) / n)
+                let alb = 0.010 + 0.016 * noise(Double(x) / 35 + 11, Double(y) / 35)
+                let lit = alb * (0.75 + 0.5 * dif)
+                let u = Double(x) / Double(w) - 0.5, v = (Double(y) / Double(h) - 0.5) * 0.8
+                let vig = 1 - 0.55 * min(1, max(0, ((u * u + v * v).squareRoot() - 0.35) / 0.6))
+                let base = 0.012
+                px[i * 4] = UInt8(min(255, (lit * 0.95 * vig + base) * 255))
+                px[i * 4 + 1] = UInt8(min(255, (lit * 0.99 * vig + base * 1.08) * 255))
+                px[i * 4 + 2] = UInt8(min(255, (lit * 1.08 * vig + base * 1.25) * 255))
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(px) as CFData),
+              let cg = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                               provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+}
+
+/// Fast schwarzer Fels, nur angedeutet. Statisches Bild + weicher Lichtfleck, der dem Neigen folgt.
 struct RockBackground: View {
-    @Environment(LightModel.self) private var light
+    @State private var image: UIImage? = RockTexture.image
 
     var body: some View {
-        let lx = Float(light.x), ly = Float(light.y)
-        Rectangle()
-            .fill(Color.bg)
-            .visualEffect { content, proxy in
-                content.colorEffect(ShaderLibrary.rock(.float2(proxy.size), .float2(lx, ly)))
+        ZStack {
+            Color.bg
+            if let image {
+                Image(uiImage: image).resizable().interpolation(.medium)
+                    .transition(.opacity)
             }
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+            RockLight()
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task {
+            if image == nil {
+                await RockTexture.prepare()
+                withAnimation(.easeOut(duration: 0.3)) { image = RockTexture.image }
+            }
+        }
+    }
+}
+
+/// Nur dieser kleine Teil beobachtet das Licht (eine Gradientenebene).
+private struct RockLight: View {
+    @Environment(LightModel.self) private var light
+    var body: some View {
+        RadialGradient(colors: [Color(red: 0.55, green: 0.78, blue: 1).opacity(0.045), .clear],
+                       center: UnitPoint(x: 0.5 + light.x * 0.45, y: 0.45 + light.y * 0.35),
+                       startRadius: 0, endRadius: 420)
+            .animation(.easeOut(duration: 0.25), value: light.x)
     }
 }
 
@@ -79,22 +179,20 @@ enum GlassKit {
     }
 }
 
-/// Lichtkante: 1 px auf der Lichtseite, wandert mit dem Neigen.
+/// Lichtkante: 1 px auf der Lichtseite (oben links). Statisch: beobachtet das Neigen nicht mehr,
+/// sonst wurde jede Karte bei jedem Neige-Update neu gezeichnet.
 struct LightEdge<S: InsettableShape>: View {
-    @Environment(LightModel.self) private var light
     var shape: S
     var strength: Double = 1
 
     var body: some View {
-        let start = UnitPoint(x: 0.5 + light.x * 0.5, y: 0.5 + light.y * 0.5)
-        let end = UnitPoint(x: 0.5 - light.x * 0.5, y: 0.5 - light.y * 0.5)
         shape.strokeBorder(
             LinearGradient(stops: [
                 .init(color: .white.opacity(0.42 * strength), location: 0),
                 .init(color: .white.opacity(0.06 * strength), location: 0.35),
                 .init(color: .white.opacity(0.02), location: 0.7),
                 .init(color: Color.ice.opacity(0.22 * strength), location: 1),
-            ], startPoint: start, endPoint: end),
+            ], startPoint: UnitPoint(x: 0.32, y: 0.05), endPoint: UnitPoint(x: 0.68, y: 0.95)),
             lineWidth: 0.8)
         .allowsHitTesting(false)
     }
@@ -137,7 +235,7 @@ struct IceButtonStyle: ButtonStyle {
             .foregroundStyle(Color.iceInk)
             .padding(.horizontal, 18).frame(minHeight: 46)
             .background(Capsule().fill(LinearGradient(colors: [.iceHi, .ice], startPoint: .top, endPoint: .bottom)))
-            .shadow(color: Color.ice.opacity(0.35), radius: 10)
+            .shadow(color: Color.ice.opacity(0.3), radius: 5)
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(configuration.isPressed ? Springs.press : Springs.release, value: configuration.isPressed)
     }
@@ -244,7 +342,7 @@ struct IceProgress: View {
                 Capsule().fill(Color.white.opacity(0.1))
                 Capsule().fill(LinearGradient(colors: [.iceD, .ice, .iceHi], startPoint: .leading, endPoint: .trailing))
                     .frame(width: max(6, g.size.width * max(0, min(1, value))))
-                    .shadow(color: .ice.opacity(0.5), radius: 6)
+
             }
         }
         .frame(height: 6)
@@ -256,7 +354,7 @@ struct CatDot: View {
     var color: Color
     var size: CGFloat = 8
     var body: some View {
-        Circle().fill(color).frame(width: size, height: size).shadow(color: color.opacity(0.6), radius: 3)
+        Circle().fill(color).frame(width: size, height: size)
     }
 }
 
@@ -267,7 +365,7 @@ struct PulseDot: View {
     @State private var on = false
     var body: some View {
         Circle().fill(color).frame(width: 8, height: 8)
-            .shadow(color: color.opacity(on ? 0.9 : 0.3), radius: on ? 6 : 2)
+            .opacity(on ? 1 : 0.45)
             .scaleEffect(on ? 1.15 : 0.9)
             .onAppear {
                 guard pulsing, !Springs.reduce else { return }

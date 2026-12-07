@@ -154,12 +154,15 @@ struct DayTimeline: View {
 
     var body: some View {
         let m = map
+        // Ein Takt pro Minute für die ganze Zeitachse (vorher: jede Sekunde pro Block + 30 fps für Füllung und Jetzt-Faden).
+        TimelineView(.everyMinute) { ctx in
+        let nowMin = TimeUtil.minuteOfDay(ctx.date)
         GeometryReader { g in
             let barW = g.size.width - labelW - 6
             ZStack(alignment: .topLeading) {
                 grid(m, width: g.size.width)
                 ForEach(layout(m)) { slot in
-                    BlockBar(block: slot.block, isToday: isToday, height: slot.height)
+                    BlockBar(block: slot.block, isToday: isToday, height: slot.height, nowMin: nowMin)
                         .frame(width: barW * slot.width - 3, height: max(18, slot.height - 3))
                         .offset(x: labelW + 6 + barW * slot.x, y: slot.y + 1.5)
                         .onTapGesture { tick += 1; onTap(slot.block) }
@@ -187,13 +190,14 @@ struct DayTimeline: View {
                         .accessibilityLabel("Nacht zuklappen")
                     }
                 }
-                if isToday { NowLine(map: m, labelW: labelW).allowsHitTesting(false) }
+                if isToday { NowLine(y: m.y(nowMin), labelW: labelW).allowsHitTesting(false) }
                 // Sprungmarken für ScrollViewReader (echte Layout-Position, kein offset)
                 Color.clear.frame(width: 1, height: 1).padding(.top, m.y(420)).id("h7")
                 if isToday {
-                    Color.clear.frame(width: 1, height: 1).padding(.top, m.y(TimeUtil.minuteOfDay())).id("now")
+                    Color.clear.frame(width: 1, height: 1).padding(.top, m.y(nowMin)).id("now")
                 }
             }
+        }
         }
         .frame(height: m.total + 10)
         .haptic(.selection, trigger: tick)
@@ -279,31 +283,28 @@ struct NightStrip: View {
 }
 
 /// Glasbarren: Höhe = Dauer, Kategorie-Ton. Laufender Block füllt sich eisblau.
-struct BlockBar: View {
+struct BlockBar: View, Equatable {
     var block: Block
     var isToday: Bool
     var height: CGFloat
+    var nowMin: Int
 
     var body: some View {
         let cat = Cat(block.category)
         let radius: CGFloat = height < 40 ? 10 : 16
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let sec = TimeUtil.secondOfDay(ctx.date)
-            let nowMin = Int(sec / 60)
-            let running = isToday && block.startMin <= nowMin && nowMin < block.endMin
-            let past = isToday ? block.endMin <= nowMin : block.date < TimeUtil.today()
-            let p = DayLogic.progress(block, second: sec)
-            ZStack(alignment: .topLeading) {
-                if running { RunningFill(progress: p, radius: radius) }
-                content(cat: cat, running: running, nowMin: nowMin)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .opacity(past || block.isDone ? 0.66 : 1)
-            .glassCard(cat.color, radius: radius, strength: 0.42)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(block.title), \(block.start) bis \(block.end)\(running ? ", läuft" : "")")
-            .accessibilityAddTraits(.isButton)
+        let running = isToday && block.startMin <= nowMin && nowMin < block.endMin
+        let past = isToday ? block.endMin <= nowMin : block.date < TimeUtil.today()
+        let p = DayLogic.progress(block, second: Double(nowMin) * 60)
+        ZStack(alignment: .topLeading) {
+            if running { RunningFill(progress: p, radius: radius) }
+            content(cat: cat, running: running, nowMin: nowMin)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .opacity(past || block.isDone ? 0.66 : 1)
+        .glassCard(cat.color, radius: radius, strength: 0.42)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(block.title), \(block.start) bis \(block.end)\(running ? ", läuft" : "")")
+        .accessibilityAddTraits(.isButton)
     }
 
     @ViewBuilder private func content(cat: Cat, running: Bool, nowMin: Int) -> some View {
@@ -340,7 +341,7 @@ struct BlockBar: View {
     }
 }
 
-/// Eisblaue Füllung von oben mit Meniskus-Linie und Schimmer.
+/// Eisblaue Füllung von oben mit Meniskus-Linie (statisch, wird pro Minute neu gesetzt).
 struct RunningFill: View {
     var progress: Double
     var radius: CGFloat
@@ -348,55 +349,39 @@ struct RunningFill: View {
     var body: some View {
         GeometryReader { g in
             let h = g.size.height * progress
-            TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
-                let shimmer = (sin(t * 1.6) + 1) / 2
-                ZStack(alignment: .top) {
-                    LinearGradient(colors: [Color.iceD.opacity(0.10), Color.ice.opacity(0.26 + 0.06 * shimmer)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: max(0, h))
-                    Capsule()
-                        .fill(Color.iceHi.opacity(0.85))
-                        .frame(height: 1.5)
-                        .shadow(color: .ice, radius: 4)
-                        .offset(y: max(0, h - 1))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [Color.iceD.opacity(0.10), Color.ice.opacity(0.28)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: max(0, h))
+                Rectangle()
+                    .fill(Color.iceHi.opacity(0.9))
+                    .frame(height: 1.5)
+                    .offset(y: max(0, h - 1))
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .allowsHitTesting(false)
     }
 }
 
-/// Jetzt-Faden: leuchtender Eisfaden mit Perle und wandernder Lichtwelle.
+/// Jetzt-Faden: leuchtender Eisfaden mit Perle (ein Update pro Minute, kein Dauer-Animieren).
 struct NowLine: View {
-    var map: TimeMap
+    var y: Double
     var labelW: CGFloat
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-            let sec = TimeUtil.secondOfDay(ctx.date)
-            let y = map.y(sec / 60)
-            let wave = (ctx.date.timeIntervalSinceReferenceDate * 0.35).truncatingRemainder(dividingBy: 1)
-            GeometryReader { g in
-                ZStack(alignment: .topLeading) {
-                    Rectangle()
-                        .fill(LinearGradient(stops: [
-                            .init(color: Color.ice.opacity(0.9), location: 0),
-                            .init(color: Color.ice.opacity(0.55), location: max(0, wave - 0.12)),
-                            .init(color: Color.iceHi, location: wave),
-                            .init(color: Color.ice.opacity(0.55), location: min(1, wave + 0.12)),
-                            .init(color: Color.ice.opacity(0.2), location: 1),
-                        ], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: g.size.width - labelW + 4, height: 1.6)
-                        .shadow(color: .ice.opacity(0.8), radius: 4)
-                        .offset(x: labelW - 4, y: y - 0.8)
-                    Circle().fill(Color.iceHi)
-                        .frame(width: 9, height: 9)
-                        .shadow(color: .ice, radius: 6)
-                        .offset(x: labelW - 8.5, y: y - 4.5)
-                }
+        GeometryReader { g in
+            ZStack(alignment: .topLeading) {
+                Rectangle()
+                    .fill(LinearGradient(colors: [Color.iceHi, Color.ice.opacity(0.7), Color.ice.opacity(0.2)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: g.size.width - labelW + 4, height: 1.6)
+                    .offset(x: labelW - 4, y: y - 0.8)
+                Circle().fill(Color.iceHi)
+                    .frame(width: 9, height: 9)
+                    .background(Circle().fill(Color.ice.opacity(0.35)).frame(width: 17, height: 17))
+                    .offset(x: labelW - 8.5, y: y - 4.5)
             }
         }
     }

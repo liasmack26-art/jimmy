@@ -46,11 +46,19 @@ jobs:
         id: tests
         continue-on-error: true
         working-directory: ios/JimmyCore
-        run: swift test 2>&1 | tee ../test.log; exit ${PIPESTATUS[0]}
+        run: |
+          swift test -c release -Xswiftc -enable-testing 2>&1 | tee ../test.log; rc=${PIPESTATUS[0]}
+          grep PERF ../test.log || true
+          exit $rc
 
       - name: Projekt erzeugen
         working-directory: ios
         run: xcodegen generate
+
+      - name: Build-Einstellungen belegen (Release, -O)
+        working-directory: ios
+        run: |
+          xcodebuild -project Jimmy.xcodeproj -scheme Jimmy -configuration Release -sdk iphoneos -showBuildSettings 2>/dev/null             | grep -E " (CONFIGURATION|SWIFT_OPTIMIZATION_LEVEL|SWIFT_COMPILATION_MODE|GCC_OPTIMIZATION_LEVEL|ENABLE_TESTABILITY|ENABLE_NS_ASSERTIONS|SWIFT_ACTIVE_COMPILATION_CONDITIONS|ENABLE_ADDRESS_SANITIZER|ENABLE_THREAD_SANITIZER) =" | sort -u
 
       - name: Bauen (ohne Signatur)
         working-directory: ios
@@ -58,7 +66,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Jimmy.xcodeproj -scheme Jimmy -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            -IDEBuildingContinueBuildingAfterErrors=YES SWIFT_COMPILATION_MODE=singlefile \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
             MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=$BUILD \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|\*\* BUILD" || true

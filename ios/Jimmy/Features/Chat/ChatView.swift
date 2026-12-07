@@ -43,7 +43,6 @@ struct ChatView: View {
                 .onChange(of: chat.items.count) { _, _ in withAnimation(Springs.soft) { proxy.scrollTo("bottom", anchor: .bottom) } }
                 .onChange(of: focus) { _, f in if f { withAnimation(Springs.soft) { proxy.scrollTo("bottom", anchor: .bottom) } } }
             }
-            .mask(EdgeFade(top: 70, bottom: 10))
             .safeAreaInset(edge: .bottom) { composer }
 
             header
@@ -148,7 +147,7 @@ struct ChatView: View {
 struct SnailLane: View {
     var busy: Bool
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !busy)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: !busy)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             let x = busy ? (t * 14).truncatingRemainder(dividingBy: 40) : 20
             Snail(pixel: 2, crawling: busy)
@@ -206,7 +205,7 @@ struct ChatBubble: View {
 
 struct TypingDots: View {
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
+        TimelineView(.animation(minimumInterval: 1 / 15)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             HStack(spacing: 5) {
                 ForEach(0..<3, id: \.self) { i in

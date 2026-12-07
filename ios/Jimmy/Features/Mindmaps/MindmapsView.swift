@@ -37,7 +37,7 @@ struct MindmapsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 PageHeader(title: "Mindmaps", sub: "\(store.list.count) Notizen" + (app.mindFilter.map { " · \($0)" } ?? ""))
                 if let b = store.state.banner { OfflineBanner(text: b) { Task { await store.load() } } }
 
@@ -161,22 +161,23 @@ struct ExamMini: View {
     }
 }
 
-/// Glasperle (gezeichnet, damit viele Perlen flüssig bleiben).
+/// Glasperle (gezeichnet, ohne Schatten/Blur, damit viele Perlen flüssig bleiben).
 struct Bead: View {
     var color: Color
     var size: CGFloat
     var body: some View {
         ZStack {
-            Circle().fill(RadialGradient(colors: [color.opacity(0.55), color.opacity(0.18), Color.black.opacity(0.35)],
+            Circle().fill(color.opacity(0.22)).frame(width: size * 1.35, height: size * 1.35)
+            Circle().fill(RadialGradient(colors: [color.opacity(0.6), color.opacity(0.2), Color.black.opacity(0.35)],
                                          center: UnitPoint(x: 0.4, y: 0.35), startRadius: 0, endRadius: size * 0.7))
+                .frame(width: size, height: size)
             Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.05), color.opacity(0.6)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: max(0.8, size * 0.05))
-            Circle().fill(Color.white.opacity(0.85))
-                .frame(width: size * 0.22, height: size * 0.16)
+                .frame(width: size, height: size)
+            Ellipse().fill(Color.white.opacity(0.8))
+                .frame(width: size * 0.22, height: size * 0.15)
                 .offset(x: -size * 0.17, y: -size * 0.22)
-                .blur(radius: size * 0.03)
         }
         .frame(width: size, height: size)
-        .shadow(color: color.opacity(0.55), radius: size * 0.25)
     }
 }

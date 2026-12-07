@@ -16,6 +16,18 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     SWIFT_STRICT_CONCURRENCY: minimal
+  configs:
+    Release:
+      # ausdrücklich optimiert (die IPA wird als Release gebaut)
+      SWIFT_OPTIMIZATION_LEVEL: "-O"
+      SWIFT_COMPILATION_MODE: wholemodule
+      GCC_OPTIMIZATION_LEVEL: s
+      ENABLE_TESTABILITY: "NO"
+      ENABLE_NS_ASSERTIONS: "NO"
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: ""
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+      MTL_ENABLE_DEBUG_INFO: "NO"
+      VALIDATE_PRODUCT: "YES"
 
 targets:
   Jimmy:

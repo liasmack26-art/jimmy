@@ -73,7 +73,8 @@ struct VoiceView: View {
         let pos: CGPoint = island ? top : center
         let speaking: Bool = voice.phase == .speaking || voice.phase == .listening
         let label: String = island ? "Kugel wieder groß machen" : "Jimmy-Kugel, antippen zum Sprechen"
-        return TimelineView(.animation) { ctx in
+        // höchstens 60 fps (statt 120), läuft nur solange die Sprach-Ansicht offen ist
+        return TimelineView(.animation(minimumInterval: 1.0 / 60.0)) { ctx in
             let t: Double = ctx.date.timeIntervalSinceReferenceDate
             let lobes: [Double] = sim.step(target: voice.bands, now: t, idle: voice.phase == .thinking)
             ZStack {

@@ -4,23 +4,54 @@ import Foundation
 enum TimeUtil {
     static let tz = TimeZone(identifier: "Europe/Berlin") ?? .current
 
-    static var cal: Calendar {
+    /// Einmal angelegt (Calendar/Formatter neu anzulegen kostet viel und passierte pro Zeile und Frame).
+    static let cal: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = tz
         c.locale = Locale(identifier: "de_DE")
         c.firstWeekday = 2
         return c
-    }
+    }()
+
+    private static let fmtLock = NSRecursiveLock()
+    nonisolated(unsafe) private static var fmtCache: [String: DateFormatter] = [:]
 
     private static func fmt(_ f: String) -> DateFormatter {
+        fmtLock.lock(); defer { fmtLock.unlock() }
+        if let d = fmtCache[f] { return d }
         let d = DateFormatter()
         d.locale = Locale(identifier: "de_DE")
         d.timeZone = tz
         d.dateFormat = f
+        fmtCache[f] = d
         return d
     }
 
-    static let dayFormatter = fmt("yyyy-MM-dd")
+    private static let isoOut: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.timeZone = tz
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+    private static let isoIn: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+    private static let isoInFrac: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    nonisolated(unsafe) private static var isoMemo: [String: Date] = [:]
+
+    static let dayFormatter: DateFormatter = {
+        let d = DateFormatter()
+        d.locale = Locale(identifier: "en_US_POSIX")
+        d.timeZone = tz
+        d.dateFormat = "yyyy-MM-dd"
+        return d
+    }()
 
     /// "07:45" -> 465, "24:00" -> 1440
     static func minutes(_ hhmm: String) -> Int {
@@ -36,24 +67,34 @@ enum TimeUtil {
         return pad ? String(format: "%02d:%02d", h, r) : String(format: "%d:%02d", h, r)
     }
 
-    static func dayString(_ d: Date) -> String { dayFormatter.string(from: d) }
+    static func dayString(_ d: Date) -> String {
+        fmtLock.lock(); defer { fmtLock.unlock() }
+        return dayFormatter.string(from: d)
+    }
 
-    static func date(_ s: String) -> Date? { dayFormatter.date(from: String(s.prefix(10))) }
+    nonisolated(unsafe) private static var dateMemo: [String: Date] = [:]
+
+    static func date(_ s: String) -> Date? {
+        let key = String(s.prefix(10))
+        fmtLock.lock(); defer { fmtLock.unlock() }
+        if let d = dateMemo[key] { return d }
+        let d = dayFormatter.date(from: key)
+        if let d, dateMemo.count < 5000 { dateMemo[key] = d }
+        return d
+    }
 
     static func iso(_ d: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.timeZone = tz
-        f.formatOptions = [.withInternetDateTime]
-        return f.string(from: d)
+        fmtLock.lock(); defer { fmtLock.unlock() }
+        return isoOut.string(from: d)
     }
 
     static func parseISO(_ s: String?) -> Date? {
         guard let s else { return nil }
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        if let d = f.date(from: s) { return d }
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: s)
+        fmtLock.lock(); defer { fmtLock.unlock() }
+        if let d = isoMemo[s] { return d }
+        let d = isoIn.date(from: s) ?? isoInFrac.date(from: s)
+        if let d, isoMemo.count < 5000 { isoMemo[s] = d }
+        return d
     }
 
     /// Minuten seit Mitternacht (Berlin) für `now`.

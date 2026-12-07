@@ -9,7 +9,7 @@ struct ClaudeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Claude").font(.jLargeTitle).foregroundStyle(Color.fg)
@@ -252,7 +252,7 @@ struct SessionRow: View {
     @ViewBuilder private var statusDot: some View {
         switch session.status {
         case "laeuft": PulseDot()
-        case "braucht_dich": Circle().fill(Color.amber).frame(width: 8, height: 8).shadow(color: .amber, radius: 3)
+        case "braucht_dich": Circle().fill(Color.amber).frame(width: 8, height: 8)
         default: Circle().fill(Color.fg3).frame(width: 7, height: 7)
         }
     }

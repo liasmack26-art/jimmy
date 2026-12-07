@@ -58,7 +58,16 @@ final class API: @unchecked Sendable {
         }
     }
 
-    var token: String? { Keychain.get("token") }
+    /// Token einmal aus dem Keychain lesen und im Speicher halten (Keychain-Abfrage pro Anfrage kostet).
+    private let tokenLock = NSLock()
+    private var tokenCache: String?
+    var token: String? {
+        tokenLock.lock(); defer { tokenLock.unlock() }
+        if let t = tokenCache { return t }
+        tokenCache = Keychain.get("token")
+        return tokenCache
+    }
+    private func resetToken() { tokenLock.lock(); tokenCache = nil; tokenLock.unlock() }
     var isPaired: Bool { token != nil }
 
     // MARK: Anfragen
@@ -156,11 +165,13 @@ final class API: @unchecked Sendable {
         try check(data, resp)
         let p: PairResponse = try decode(data)
         Keychain.set(p.token, for: "token")
+        resetToken()
         return p
     }
 
     func unpair() {
         Keychain.delete("token")
+        resetToken()
         Cache.clear()
     }
 

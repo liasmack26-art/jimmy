@@ -34,16 +34,29 @@ struct MainView: View {
         GeometryReader { g in
             ZStack(alignment: .bottom) {
                 ZStack {
-                    ForEach(Tab.allCases) { t in
+                    // Nur die sichtbare Seite (und während des Wechsels die vorige) existiert.
+                    // Vorher liefen alle 5 Seiten mit Timern und Glas unsichtbar mit.
+                    ForEach(Tab.allCases.filter { $0 == app.tab || $0 == app.previousTab }) { t in
                         page(t)
                             .frame(width: g.size.width, height: g.size.height)
                             .offset(x: CGFloat(t.rawValue - app.tab.rawValue) * (g.size.width + 24))
-                            .opacity(t == app.tab || t == app.previousTab ? 1 : 0)
                             .allowsHitTesting(t == app.tab)
                             .accessibilityHidden(t != app.tab)
+                            .transition(.asymmetric(
+                                insertion: .offset(x: (app.tab.rawValue >= app.previousTab.rawValue ? 1 : -1) * (g.size.width + 24)),
+                                removal: .identity))
                     }
                 }
-                .mask(EdgeFade(bottom: 92))
+                // weiche Kanten oben/unten als einfache Verläufe (statt Maske über alles = Offscreen-Pass pro Frame)
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [Color.bg.opacity(0.85), Color.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: g.safeAreaInsets.top + 6)
+                    Spacer()
+                    LinearGradient(colors: [Color.bg.opacity(0), Color.bg.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 70 + g.safeAreaInsets.bottom)
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
 
                 if dockMenuOpen {
                     Color.black.opacity(0.35).ignoresSafeArea()
