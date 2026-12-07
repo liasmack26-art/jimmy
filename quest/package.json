@@ -1,0 +1,22 @@
+{
+  "name": "jimmy-quest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\"",
+    "e2e": "node e2e/emu.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "iwer": "^2.9.2",
+    "playwright": "^1.65.2",
+    "vite": "^8.4.1"
+  }
+}

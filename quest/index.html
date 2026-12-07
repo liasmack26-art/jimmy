@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>/* Ohne Schrägstrich am Ende würden relative Pfade falsch zeigen */if(/\/quest$/.test(location.pathname))location.replace(location.pathname+"/"+location.search+location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060708">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>Jimmy Quest</title>
+</head>
+<body>
+<canvas id="welt" aria-hidden="true"></canvas>
+
+<main id="start" class="start">
+  <div class="kugel2d" aria-hidden="true"><span></span></div>
+  <h1>Jimmy</h1>
+  <p class="unter">Mixed Reality auf der Quest 3</p>
+
+  <section id="koppeln" class="karte" hidden>
+    <h2>Koppeln</h2>
+    <p>Einmal-Code eingeben (am Pi: <code>einmalcode.py</code>, oder in der Jimmy-App unter Geräte).</p>
+    <form id="koppelForm" autocomplete="off">
+      <input id="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Einmal-Code">
+      <button id="koppelKnopf" class="knopf" type="submit">Koppeln</button>
+    </form>
+    <div id="fehler" class="fehler" role="alert"></div>
+  </section>
+
+  <section id="bereit" class="karte" hidden>
+    <div id="status" class="status"></div>
+    <button id="los" class="knopf gross">Jimmy starten</button>
+    <div class="tipps">
+      <div><b>Sprechen</b> Daumen + Mittelfinger halten · Controller A/X halten</div>
+      <div><b>Greifen</b> Daumen + Zeigefinger · Controller Trigger/Griff</div>
+      <div><b>Menü</b> linke Handfläche zu dir drehen · Controller Stick drücken</div>
+    </div>
+    <button id="abmelden" class="link">Abmelden</button>
+  </section>
+  <p id="hinweis" class="hinweis"></p>
+</main>
+
+<div id="laeuft" class="laeuft" hidden>
+  <span>Vorschau · Leertaste halten zum Sprechen · Maus ziehen zum Umschauen</span>
+  <button id="zurueck" class="link">Zurück</button>
+</div>
+
+<div id="debug" class="debug" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
