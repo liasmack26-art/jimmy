@@ -14,6 +14,9 @@ from unittest import mock
 TMP = tempfile.mkdtemp(prefix="jimmy-room-test-")
 os.environ["JIMMY_DATA"] = TMP
 os.environ["JIMMY_SECOND_BRAIN"] = TMP
+# nie die echten Builds am Pi beruehren (config wird nur einmal je Testlauf gelesen)
+for _k, _d in (("JIMMY_QUEST_DIST", "quest-dist"), ("JIMMY_TABLET_DIST", "tablet-dist"), ("JIMMY_APP_DIST", "app-dist")):
+    os.environ[_k] = str(Path(TMP) / _d)
 os.environ.pop("JIMMY_HUE_BRIDGE", None)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

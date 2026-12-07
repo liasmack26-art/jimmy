@@ -6,8 +6,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from . import (auth, chat, claude_tab, config, crud, db, location, mindmaps, models3d, push, questlog, room, scheduler,
-               school, stt, tag, todos, tts)
+from . import (auth, chat, claude_tab, config, crud, db, location, mindmaps, models3d, panel, push, questlog, room,
+               scheduler, school, stt, tag, todos, tts, weather)
 from .auth import require_login
 from .db import meta_get
 from .util import get_settings, now_iso, update_settings
@@ -109,6 +109,8 @@ app.include_router(stt.router)
 app.include_router(models3d.router)
 app.include_router(questlog.router)
 app.include_router(room.router)
+app.include_router(weather.router)
+app.include_router(panel.router)
 
 
 @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])

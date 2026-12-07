@@ -113,6 +113,19 @@ SS=$(curl -s -m 20 "${A[@]}" $L/api/stt/status | $PY -c 'import sys,json; print(
 [ "$SS" = True ] && ok "STT-Status: Deepgram-Key da" || { [ "$SS" = False ] && bad "STT-Status: kein Deepgram-Key" || bad "STT-Status -> $SS"; }
 [ "$(code "${A[@]}" -H 'Content-Type: text/plain' -X POST $L/api/stt -d 'kein audio')" = 415 ] && ok "STT falscher Typ -> 415" || bad "STT falscher Typ"
 
+echo "== Zimmer, Wetter, Panel"
+RM=$(curl -s -m 20 "${A[@]}" $L/api/room | $PY -c 'import sys,json; d=json.load(sys.stdin); print(d["ursprung"], len(d["items"]))' 2>/dev/null)
+case "$RM" in "ecke_boden "*) ok "GET /api/room ($RM Items)";; *) bad "GET /api/room -> $RM";; esac
+DV=$(curl -s -m 20 "${A[@]}" $L/api/room/devices | $PY -c 'import sys,json; print(len(json.load(sys.stdin)))' 2>/dev/null)
+[ -n "$DV" ] && [ "$DV" -gt 0 ] && ok "GET /api/room/devices ($DV Geraete)" || bad "GET /api/room/devices -> $DV"
+DA=$(curl -s -m 20 "${A[@]}" "${J[@]}" -X POST $L/api/room/devices/tv/action -d '{"aktion":"umschalten"}')
+printf '%s' "$DA" | $PY -c 'import sys,json; assert "ok" in json.load(sys.stdin)' 2>/dev/null && ok "Geraete-Aktion (Fire TV) -> $DA" || bad "Geraete-Aktion: $DA"
+[ "$(code "${A[@]}" $L/api/room/hue/lights)" = 200 ] && ok "GET /api/room/hue/lights" || bad "GET /api/room/hue/lights"
+WT=$(curl -s -m 30 "${A[@]}" $L/api/weather | $PY -c 'import sys,json; d=json.load(sys.stdin); print(d.get("ok"), (d.get("jetzt") or {}).get("temp"), (d.get("jetzt") or {}).get("text"), len(d.get("stunden") or []))' 2>/dev/null)
+case "$WT" in "True "*" 12") ok "Wetter: $WT";; *) bad "Wetter -> $WT";; esac
+PS=$(curl -s -m 40 "${A[@]}" $L/api/panel/summary | $PY -c 'import sys,json; d=json.load(sys.stdin); print(",".join(k for k in ("wetter","hausaufgaben","block","schulstunde","claude","schlaf") if d.get(k) is None) or "alle")' 2>/dev/null)
+[ "$PS" = alle ] && ok "Panel-Uebersicht (alle Teile da)" || bad "Panel-Uebersicht, fehlt: $PS"
+
 echo "== Oeffentliche URL (Funnel)"
 [ "$(code $PUB/api/health)" = 200 ] && ok "oeffentlich: health" || bad "oeffentlich: health"
 [ "$(code $PUB/api/todos)" = 401 ] && ok "oeffentlich: ohne Token 401" || bad "oeffentlich: ohne Token"

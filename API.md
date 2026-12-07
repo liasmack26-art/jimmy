@@ -735,3 +735,44 @@ Verbunden ist bisher nur Hue. bambu (LAN-MQTT mit Zugangscode), pc (Befehl an di
 ### Hue (Bridge API v1, lokal)
 - `POST /api/room/hue/pair` → `{"ok": true, "detail": "Gekoppelt"}` oder `{"ok": false, "detail": "Knopf an der Bridge drücken und nochmal"}` / „Keine Hue-Bridge gefunden …“. Bridge: Env `JIMMY_HUE_BRIDGE`, sonst `hue.json`, sonst `discovery.meethue.com`. Der Benutzername landet in `~/jimmy/data/hue.json` (chmod 600) und wird nie ausgegeben.
 - `GET /api/room/hue/lights` → `{"ok": true, "lights": [{"id": "1", "name": "Decke", "typ": "Extended color light", "zustand": {…}}]}`, ohne Kopplung `{"ok": false, "detail": "nicht verbunden", "lights": []}`.
+
+---
+
+## 18. Wetter (seit 2026-12-07)
+
+### `GET /api/weather`
+Open-Meteo (gratis, kein Key), feste gerundete Koordinaten Lörrach (47.61, 7.66), 20 min Cache. Bei Fehler: letzte Daten mit `"veraltet": true`, ohne Daten `{"ok": false, "ort": "Lörrach", "detail": "…"}` (immer HTTP 200).
+```json
+{ "ok": true, "ort": "Lörrach", "stand": "2026-12-07T23:10:00+01:00", "veraltet": false,
+  "jetzt": { "temp": 4, "code": 3, "text": "Bedeckt", "icon": "wolke" },
+  "heute": { "datum": "2026-12-07", "min": -1, "max": 7, "regen_prozent": 80, "code": 61, "text": "Leichter Regen", "icon": "regen" },
+  "morgen": { "…": "wie heute" },
+  "stunden": [ { "zeit": "23:00", "datum": "2026-12-07", "temp": 4, "regen_prozent": 30, "code": 3, "text": "Bedeckt", "icon": "wolke" } ] }
+```
+`stunden` = 12 Einträge ab der laufenden Stunde. Temperaturen gerundet (°C). `icon`: `sonne`, `mond`, `sonne_wolke`, `mond_wolke`, `wolke`, `nebel`, `niesel`, `regen`, `schauer`, `schnee`, `gewitter` (Tag/Nacht nur bei `jetzt` und `stunden`). `text` = deutscher Text zum WMO-Code.
+
+---
+
+## 19. Tablet-Panel: Übersicht (seit 2026-12-07)
+
+### `GET /api/panel/summary`
+Alles für den Weck-Bildschirm in einem Request. Fällt ein Teil aus, ist nur dieses Feld `null`.
+```json
+{ "stand": "2026-12-07T23:10:00+01:00",
+  "wetter": { "ok": true, "veraltet": false, "temp": 4, "code": 3, "text": "Bedeckt", "icon": "wolke", "min": -1, "max": 7, "regen_prozent": 80 },
+  "hausaufgaben": { "faellig": [{ "id": 3, "subject": "Mathe", "text": "S. 12 Nr. 3", "due": "2026-12-08" }], "ohne_datum": 1 },
+  "block": { "aktuell": { "id": 5, "date": "2026-12-07", "start": "22:30", "end": "24:00", "title": "Schlafen", "category": "schlafen", "minuten_uebrig": 50 },
+             "naechster": { "id": 9, "date": "2026-12-08", "start": "07:45", "end": "13:00", "title": "Schule", "category": "schule" } },
+  "schulstunde": { "aktuell": null, "naechste": { "date": "2026-12-08", "period": 1, "subject": "Mathe", "room": "R12", "start": "07:45", "end": "08:30", "mark": null } },
+  "klassenarbeit": { "id": 4, "date": "2026-12-10", "subject": "Physik", "tage": 3, "readiness": 40 },
+  "nachrichten": { "briefe_ungelesen": [{ "id": 2559698, "titel": "…", "datum": "2026-10-22" }], "benachrichtigungen_neu": 0,
+                   "termine": [{ "date": "2026-12-08", "end_date": "2026-12-08", "time": "19:00", "title": "Elternabend", "place": null }], "stand": "…" },
+  "claude": { "anzahl": 1, "fragen": [{ "id": "abc", "titel": "jimmy", "frage": "Soll ich deployen?" }] },
+  "schlaf": { "heute": [{ "start": "00:00", "ende": "06:30" }, { "start": "22:30", "ende": "24:00" }], "morgen": [ … ],
+              "nacht": { "von": "2026-12-07T22:30", "bis": "2026-12-08T06:30" } } }
+```
+- `hausaufgaben.faellig`: offen und fällig bis Ende morgen (nur mit Datum); `ohne_datum` = Anzahl offener ohne Datum.
+- `block.naechster`: nächster Block heute, sonst der erste (Nicht-Schlaf-)Block morgen. `schulstunde.naechste`: sucht bis 14 Tage voraus (Entfall zählt nicht).
+- `nachrichten`: `null`, wenn der Schulmanager nicht verbunden ist. `briefe_ungelesen`/`benachrichtigungen_neu` kommen aus dem Mitschnitt der Schulmanager-Startseite (Abholer, nur lesend) und sind `null`, wenn sie beim letzten Abholen nicht dabei waren. `termine` = nächste 7 Tage.
+- `claude`: Sessions mit Status `braucht_dich` (max. 5 Fragen, je max. 140 Zeichen).
+- `schlaf.nacht`: die laufende Nacht (wenn gerade im Morgen-Schlafblock) oder die kommende (Abendblock heute bis Ende Morgenblock morgen); `null`, wenn es heute keinen Abend-Schlafblock gibt.
