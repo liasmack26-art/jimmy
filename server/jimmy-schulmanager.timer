@@ -1,0 +1,10 @@
+[Unit]
+Description=Jimmy: Schulmanager morgens 06:05 und alle 2 h bis 20:05 abholen (nachts Ruhe)
+
+[Timer]
+OnCalendar=*-*-* 06..20/2:05:00
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

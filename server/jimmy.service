@@ -1,0 +1,22 @@
+[Unit]
+Description=Jimmy (persoenlicher Assistent, API + App)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lias25
+WorkingDirectory=/home/lias25/jimmy/server
+EnvironmentFile=-/home/lias25/jimmy/jimmy.env
+ExecStart=/home/lias25/jimmy/server/.venv/bin/uvicorn jimmy.main:app --host 127.0.0.1 --port 8795 --no-server-header
+Restart=on-failure
+RestartSec=3
+
+# Absicherung
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/lias25/jimmy/data /home/lias25/SecondBrain
+
+[Install]
+WantedBy=multi-user.target

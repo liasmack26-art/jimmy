@@ -1,0 +1,10 @@
+[Unit]
+Description=Jimmy: Schulmanager abholen (Cache ~/jimmy/data/schulmanager.json, nutzt Jarvis' Login)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/jimmy/server
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/jarvis/venv/bin/python %h/jimmy/server/schulmanager_abholer.py
+TimeoutStartSec=900
+Nice=10
