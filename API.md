@@ -687,3 +687,51 @@ Unbekannte Felder werden entfernt, nicht benötigte Maße der Form ebenso.
 - `index.html`, `sw.js`, `manifest.webmanifest`: `Cache-Control: no-cache`; `assets/…`: `public, max-age=31536000, immutable`; `sw.js` mit `Service-Worker-Allowed: ./`; `.wasm` als `application/wasm`.
 - Aufspielen: `./deploy.sh` nimmt `quest/dist` mit, wenn gebaut (`BUILD_QUEST=1 ./deploy.sh` baut vorher). Nur die Quest-App: `tar -czf - -C quest/dist . | ssh … 'mkdir -p ~/jimmy/quest && cd ~/jimmy/quest && rm -rf dist && mkdir dist && tar -xzf - -C dist'`.
 - Login wie die Web-App: Einmal-Code (`cd ~/jimmy/server && .venv/bin/python einmalcode.py`) → `POST /api/pair {code, device_name: "Quest 3", platform: "quest"}`.
+
+---
+
+## 17. Zimmer (Tablet-Panel + Quest-App, seit 2026-12-07)
+
+### Raummodell
+Meter, y oben, Ursprung = Raumecke am Boden (`"ursprung": "ecke_boden"`), x/z im Raum positiv. Datei am Pi: `~/jimmy/data/room.json`; fehlt sie, liefert der Server ein Platzhalter-Jugendzimmer (4 × 2,5 × 3,5 m: Bett, Schreibtisch mit 2 Monitoren, Tastatur, PC, Regal, Fenster, Tür, Bambu P2S auf Tisch, 3 Hue-Lichter, Fire TV).
+```json
+{ "version": 1, "name": "Zimmer", "groesse": [4.0, 2.5, 3.5], "ursprung": "ecke_boden",
+  "items": [
+    { "id": "licht_decke", "name": "Deckenlicht", "typ": "licht", "pos": [2.0, 2.5, 1.75], "rot": [0, 0, 0],
+      "teile": [ { "name": "Leuchte", "form": "zylinder", "radius": 0.22, "hoehe": 0.06, "pos": [0, -0.03, 0], "…": "…" } ],
+      "geraet": { "art": "hue", "ref": "Decke" } }
+  ],
+  "scan": { "source": "quest", "mesh": "…", "planes": [{ "label": "wall" }], "frame": {} },
+  "anchors": [] }
+```
+
+| Feld | Regel (Server prüft/klemmt) |
+|---|---|
+| `groesse` | [b, h, t] = x, y, z, je 0,5–30 m |
+| `items[]` | max. 150; ungültige fliegen raus |
+| `items[].id` | `[a-z0-9_-]{1,40}`, sonst aus dem Namen; doppelte bekommen `_2`, `_3` … |
+| `items[].typ` | `licht`, `drucker`, `monitor`, `tastatur`, `tv`, `moebel`, `wand` (sonst `moebel`) |
+| `items[].pos` / `rot` | Bezugspunkt des Items im Raum (meist Mitte unten), je −30…30 m; Grad Euler XYZ |
+| `items[].teile` | Teile genau wie Modell-JSON v1 (Abschnitt 14), aber **relativ zum Item und nicht neu ausgerichtet**; max. 80, darf leer sein |
+| `items[].model_id` | optional, Verweis auf `/api/models/{id}` (statt/zusätzlich zu `teile`) |
+| `items[].glb` | optional, Pfad in der künftigen Bibliothek `~/jimmy/data/modelle/` (`…/name.glb`, kein `..`) |
+| `items[].geraet` | `{"art": "hue|bambu|pc|openrgb|firetv", "ref": "…"}` oder `null`. Hue-`ref` = Licht-ID oder Lichtname an der Bridge |
+| `scan`, `anchors` | optional, Objekt bzw. Liste, werden unverändert gespeichert (Raum-Abgleich der Quest: local-floor → Raum-Frame); zusammen max. 5 MB |
+
+### `GET /api/room` → Raummodell
+### `PUT /api/room` Body = ganzes Raummodell → gespeichertes (geprüftes) Modell; `400` wenn kaputt (z. B. `items` keine Liste)
+
+### `GET /api/room/devices`
+```json
+[{ "id": "licht_decke", "art": "hue", "name": "Deckenlicht", "typ": "licht", "online": false,
+   "zustand": {}, "aktionen": ["umschalten", "an", "aus", "helligkeit"] }]
+```
+`zustand` (wenn verbunden): `{"an": true, "helligkeit": 0–100, "farbe": "#rrggbb"?, "erreichbar": true}`. Aktionen je Art: hue/openrgb `umschalten, an, aus, helligkeit`; bambu (Kammerlicht)/firetv `umschalten, an, aus`; pc (Monitore) `aus`.
+
+### `POST /api/room/devices/{id}/action` `{"aktion": "umschalten|an|aus|helligkeit", "wert": 0–100}`
+→ `{"ok": true, "zustand": {…}}` oder `{"ok": false, "detail": "nicht verbunden"}` (beides HTTP 200). `404` Gerät unbekannt, `400` Aktion geht bei diesem Gerät nicht.
+Verbunden ist bisher nur Hue. bambu (LAN-MQTT mit Zugangscode), pc (Befehl an die Windows-App), openrgb (OpenRGB-SDK am PC, Port 6742), firetv (ADB) sind vorbereitet und melden „nicht verbunden“.
+
+### Hue (Bridge API v1, lokal)
+- `POST /api/room/hue/pair` → `{"ok": true, "detail": "Gekoppelt"}` oder `{"ok": false, "detail": "Knopf an der Bridge drücken und nochmal"}` / „Keine Hue-Bridge gefunden …“. Bridge: Env `JIMMY_HUE_BRIDGE`, sonst `hue.json`, sonst `discovery.meethue.com`. Der Benutzername landet in `~/jimmy/data/hue.json` (chmod 600) und wird nie ausgegeben.
+- `GET /api/room/hue/lights` → `{"ok": true, "lights": [{"id": "1", "name": "Decke", "typ": "Extended color light", "zustand": {…}}]}`, ohne Kopplung `{"ok": false, "detail": "nicht verbunden", "lights": []}`.
