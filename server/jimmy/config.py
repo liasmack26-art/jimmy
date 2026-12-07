@@ -13,6 +13,8 @@ DB_PATH = DATA_DIR / "jimmy.db"
 APP_DIST = Path(os.environ.get("JIMMY_APP_DIST", BASE.parent / "app" / "dist"))
 # Quest-App (Meta Quest 3, vite-Build) unter /quest/
 QUEST_DIST = Path(os.environ.get("JIMMY_QUEST_DIST", BASE.parent / "quest" / "dist"))
+# Tablet-Panel (Fire HD 10, vite-Build) unter /tablet/
+TABLET_DIST = Path(os.environ.get("JIMMY_TABLET_DIST", BASE.parent / "tablet" / "dist"))
 QUEST_LOG = DATA_DIR / "quest-log.jsonl"
 
 # Spracherkennung (Deepgram): Key aus Env DEEPGRAM_API_KEY, sonst aus dieser Datei (nur im Code lesen, nie ausgeben)

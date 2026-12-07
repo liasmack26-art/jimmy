@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>/* Ohne Schrägstrich am Ende würden relative Pfade falsch zeigen */if(/\/tablet$/.test(location.pathname))location.replace(location.pathname+"/"+location.hash);</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#060708">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<title>Jimmy Panel</title>
+</head>
+<body>
+
+<!-- Kopplung -->
+<main id="pair" class="pair" hidden>
+  <section class="pair-l">
+    <div class="orb orb-xl" aria-hidden="true"></div>
+    <h1>Jimmy koppeln</h1>
+    <p>Einmal-Code am Pi erzeugen (<b>einmalcode.py</b>) und hier eintippen. Er gilt 15 Minuten.</p>
+    <div id="pairCode" class="pcode" aria-live="polite"></div>
+    <div id="pairErr" class="perr" role="alert"></div>
+  </section>
+  <section id="keys" class="keys" aria-label="Tastenfeld"></section>
+</main>
+
+<!-- Panel -->
+<div id="pager" class="pager" hidden>
+  <section class="pg home" aria-label="Start">
+    <div class="col-l">
+      <header class="clock">
+        <div>
+          <div id="time" class="time">--:--</div>
+          <div id="date" class="date"></div>
+        </div>
+        <div class="state">
+          <div id="orb" class="orb" aria-hidden="true"></div>
+          <div id="stateTxt" class="state-t"></div>
+        </div>
+      </header>
+
+      <div id="now" class="glass now"></div>
+      <ol id="next" class="next"></ol>
+    </div>
+
+    <div class="col-r">
+      <section class="glass school">
+        <div id="lessons" class="lessons"></div>
+        <div id="exam" class="exam"></div>
+      </section>
+      <section class="glass todos">
+        <h2 class="lbl">Offen <span id="todoN"></span></h2>
+        <ul id="todoList" class="tlist"></ul>
+      </section>
+    </div>
+  </section>
+
+  <section class="pg room" aria-label="Zimmer">
+    <div class="soon">
+      <div class="orb orb-xl" aria-hidden="true"></div>
+      <h1>Zimmer</h1>
+      <p>Licht, Temperatur und Geräte kommen hierher.</p>
+    </div>
+  </section>
+</div>
+<nav id="dots" class="dots" hidden></nav>
+<div id="dim" class="dim" aria-hidden="true"></div>
+
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

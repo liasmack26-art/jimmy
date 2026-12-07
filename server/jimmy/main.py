@@ -158,6 +158,16 @@ def quest_app(path: str):
     return _static(config.QUEST_DIST, path, "./", "Quest-App nicht gebaut")
 
 
+@app.api_route("/tablet", methods=["GET", "HEAD"])
+def tablet_redirect():
+    return RedirectResponse("tablet/", status_code=308)
+
+
+@app.api_route("/tablet/{path:path}", methods=["GET", "HEAD"])
+def tablet_app(path: str):
+    return _static(config.TABLET_DIST, path, "./", "Tablet-Panel nicht gebaut")
+
+
 
 @app.api_route("/{path:path}", methods=["GET", "HEAD"])
 def spa(path: str):

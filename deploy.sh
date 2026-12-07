@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
-# Spielt den Server, die Web-App (app/dist) und die Quest-App (quest/dist, wenn gebaut) auf den Pi (~/jimmy).
+# Spielt den Server, die Web-App (app/dist), die Quest-App (quest/dist) und das Tablet-Panel (tablet/dist), wenn gebaut, auf den Pi (~/jimmy).
 # Daten (~/jimmy/data) bleiben.
-# Aufruf (Git Bash am PC):  ./deploy.sh   (neu bauen: BUILD_APP=1 und/oder BUILD_QUEST=1 ./deploy.sh)
+# Aufruf (Git Bash am PC):  ./deploy.sh   (neu bauen: BUILD_APP=1, BUILD_QUEST=1 und/oder BUILD_TABLET=1 ./deploy.sh)
 set -euo pipefail
 cd "$(dirname "$0")"
 SSH="ssh -i $HOME/.ssh/id_ed25519_jarvispi lias25@jarvis-pi"
 
 if [ "${BUILD_APP:-0}" = 1 ]; then (cd app && npm run build); fi
 if [ "${BUILD_QUEST:-0}" = 1 ]; then (cd quest && npm run build); fi
+if [ "${BUILD_TABLET:-0}" = 1 ]; then (cd tablet && npm run build); fi
 
 PARTS="server app/dist"
 QUEST=0
 if [ -f quest/dist/index.html ]; then PARTS="$PARTS quest/dist"; QUEST=1; else echo "Hinweis: quest/dist fehlt, Quest-App wird nicht aufgespielt."; fi
+TABLET=0
+if [ -f tablet/dist/index.html ]; then PARTS="$PARTS tablet/dist"; TABLET=1; else echo "Hinweis: tablet/dist fehlt, Tablet-Panel wird nicht aufgespielt."; fi
 
-tar -czf - --exclude='__pycache__' --exclude='.venv' $PARTS | $SSH "QUEST=$QUEST;" '
+tar -czf - --exclude='__pycache__' --exclude='.venv' $PARTS | $SSH "QUEST=$QUEST; TABLET=$TABLET;" '
   set -e
   mkdir -p ~/jimmy/data
   cd ~/jimmy && rm -rf app/dist
   if [ "$QUEST" = 1 ]; then rm -rf quest/dist; fi
+  if [ "$TABLET" = 1 ]; then rm -rf tablet/dist; fi
   tar -xzf -
   cd server
   chmod +x selftest.sh
