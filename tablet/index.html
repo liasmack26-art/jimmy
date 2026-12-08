@@ -16,56 +16,120 @@
 <!-- Kopplung -->
 <main id="pair" class="pair" hidden>
   <section class="pair-l">
-    <div class="orb orb-xl" aria-hidden="true"></div>
+    <div class="orb mid" aria-hidden="true"></div>
     <h1>Jimmy koppeln</h1>
     <p>Einmal-Code am Pi erzeugen (<b>einmalcode.py</b>) und hier eintippen. Er gilt 15 Minuten.</p>
     <div id="pairCode" class="pcode" aria-live="polite"></div>
     <div id="pairErr" class="perr" role="alert"></div>
   </section>
-  <section id="keys" class="keys" aria-label="Tastenfeld"></section>
+  <section id="keys" class="keys glass" aria-label="Tastenfeld"></section>
 </main>
 
 <!-- Panel -->
-<div id="pager" class="pager" hidden>
-  <section class="pg home" aria-label="Start">
-    <div class="col-l">
-      <header class="clock">
-        <div>
-          <div id="time" class="time">--:--</div>
-          <div id="date" class="date"></div>
-        </div>
-        <div class="state">
-          <div id="orb" class="orb" aria-hidden="true"></div>
-          <div id="stateTxt" class="state-t"></div>
-        </div>
+<div id="app" hidden>
+  <div id="pager" class="pager">
+    <!-- 1 Jimmy -->
+    <section class="pg pg-jimmy" aria-label="Jimmy">
+      <div class="jm-l">
+        <button id="orb" class="orb big" aria-label="Mit Jimmy sprechen"><i class="o-core"></i><i class="o-ring"></i></button>
+        <div id="orbState" class="orb-state"></div>
+        <button id="heyBtn" class="hey" role="switch" aria-checked="true">
+          <span id="heyIcon" class="hey-i"></span>
+          <span class="hey-t">„Hey Jimmy“<small id="heySub"></small></span>
+          <span class="sw"><i></i></span>
+        </button>
+      </div>
+      <div class="jm-r glass" data-cat="ice">
+        <div id="convo" class="convo"></div>
+      </div>
+    </section>
+
+    <!-- 2 Tag -->
+    <section class="pg pg-day" aria-label="Tag">
+      <header class="ph">
+        <div><h1>Tag</h1><div id="dayDate" class="sub"></div></div>
+        <div id="daySeg" class="seg"><i class="seg-ind"></i><button data-d="0" class="on">Heute</button><button data-d="1">Morgen</button></div>
       </header>
+      <div class="day-wrap">
+        <div id="tl" class="tl glass"><div id="tlIn" class="tl-in"></div></div>
+        <aside class="day-side">
+          <div id="nowCard" class="glass nowcard"></div>
+          <div id="lessonCard" class="glass lessoncard" data-cat="schule"></div>
+        </aside>
+      </div>
+    </section>
 
-      <div id="now" class="glass now"></div>
-      <ol id="next" class="next"></ol>
-    </div>
-
-    <div class="col-r">
-      <section class="glass school">
-        <div id="lessons" class="lessons"></div>
-        <div id="exam" class="exam"></div>
-      </section>
-      <section class="glass todos">
-        <h2 class="lbl">Offen <span id="todoN"></span></h2>
+    <!-- 3 Todo + Mindmaps -->
+    <section class="pg pg-todo" aria-label="Todo und Mindmaps">
+      <div class="td-col glass">
+        <header class="ch"><h2>Todo <span id="todoN" class="n"></span></h2></header>
+        <div id="todoF" class="chips"></div>
         <ul id="todoList" class="tlist"></ul>
-      </section>
-    </div>
-  </section>
+      </div>
+      <div class="mm-col glass" data-cat="ice">
+        <header class="ch"><button id="mmBack" class="back ig" hidden>‹ Alles über mich</button><h2 id="mmTitle">Mindmaps</h2></header>
+        <div class="mm-wrap"><img id="mmImg" class="mm-img" alt=""><svg id="mmSvg" class="mm" viewBox="0 0 820 520" preserveAspectRatio="xMidYMid meet"></svg></div>
+        <div id="mmSel" class="mm-sel"></div>
+      </div>
+    </section>
 
-  <section class="pg room" aria-label="Zimmer">
-    <div class="soon">
-      <div class="orb orb-xl" aria-hidden="true"></div>
-      <h1>Zimmer</h1>
-      <p>Licht, Temperatur und Geräte kommen hierher.</p>
-    </div>
+    <!-- 4 Zimmer -->
+    <section class="pg pg-room" aria-label="Zimmer">
+      <canvas id="roomCv" class="room-cv" data-noswipe></canvas>
+      <header class="ph room-h">
+        <div><h1 id="roomName">Zimmer</h1><div id="roomMsg" class="sub"></div></div>
+        <button id="roomReset" class="circ ig" aria-label="Ansicht zurücksetzen"></button>
+      </header>
+      <div id="roomHint" class="room-hint"></div>
+      <aside class="room-side">
+        <div id="devList" class="devlist"></div>
+        <div id="devCard" class="devcard glass" hidden></div>
+      </aside>
+    </section>
+  </div>
+
+  <nav id="tabbar" class="tabbar">
+    <i class="tab-ind"></i>
+    <button data-i="0"><span class="ti" id="ti0"></span>Jimmy</button>
+    <button data-i="1"><span class="ti" id="ti1"></span>Tag</button>
+    <button data-i="2"><span class="ti" id="ti2"></span>Todo</button>
+    <button data-i="3"><span class="ti" id="ti3"></span>Zimmer</button>
+  </nav>
+
+  <div class="status">
+    <span id="battPill"></span>
+    <span id="netPill"></span>
+    <i id="micDot" class="micdot" aria-hidden="true"></i>
+    <span id="clock" class="sclock"></span>
+  </div>
+</div>
+
+<!-- Standby -->
+<div id="standby" class="standby" hidden>
+  <div id="sbBox" class="sb-box">
+    <div id="sbTime" class="sb-time"></div>
+    <div class="sb-row"><span id="sbDate"></span><span id="sbWx"></span></div>
+    <div id="sbBatt"></div>
+  </div>
+  <i class="micdot sb-mic" aria-hidden="true"></i>
+</div>
+
+<!-- Weck-Ansicht -->
+<div id="wake" class="wake" hidden>
+  <section class="wk-l">
+    <div id="wkTime" class="wk-time"></div>
+    <div id="wkDate" class="wk-date"></div>
+    <div id="wkWx"></div>
+    <div id="wkBatt"></div>
+    <button id="wkGo" class="wk-go btn-ice"></button>
+  </section>
+  <section class="wk-r">
+    <div class="glass wcard" data-cat="ice"><h3>Als Nächstes</h3><div id="wkNext"></div></div>
+    <div class="glass wcard" data-cat="schule"><h3>Hausaufgaben bis morgen</h3><div id="wkHw"></div></div>
+    <div class="glass wcard" data-cat="essen"><h3>Schulmanager</h3><div id="wkMsg"></div></div>
+    <div class="glass wcard" data-cat="projekte"><h3>Claude wartet</h3><div id="wkClaude"></div></div>
   </section>
 </div>
-<nav id="dots" class="dots" hidden></nav>
-<div id="dim" class="dim" aria-hidden="true"></div>
 
 <script type="module" src="./src/main.ts"></script>
 </body>
