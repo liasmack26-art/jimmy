@@ -167,6 +167,7 @@ final class AppModel {
 
     func startNtfy() {
         ntfyTask?.cancel()
+        if Mock.isOn { return }   // Demo-/UI-Test-Modus: kein Push-Stream
         ntfyTask = Task {
             var delay = 2.0
             while !Task.isCancelled {

@@ -112,6 +112,7 @@ struct DockBar: View {
                     .accessibilityLabel(t.label + (t.hasMenu ? ", gedrückt halten für Kategorien" : ""))
                     .accessibilityAddTraits(t == app.tab ? [.isButton, .isSelected] : .isButton)
                     .accessibilityAction { select(t) }
+                    .accessibilityIdentifier("dock.\(t.label)")
             }
         }
         .padding(.leading, inset)
@@ -303,6 +304,7 @@ struct DockBar: View {
                 }
         )
         .accessibilityLabel("Jimmy-Chat, 1 Sekunde halten zum Sprechen")
+        .accessibilityIdentifier("dock.plus")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { app.showChat = true }
         .accessibilityAction(named: "Sprechen") { app.showVoice = true }

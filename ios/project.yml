@@ -104,7 +104,32 @@ targets:
         PRODUCT_NAME: JimmyWidget
         SKIP_INSTALL: "YES"
 
+  JimmyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: JimmyUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.lias.jimmy.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: Jimmy
+        CODE_SIGN_STYLE: Manual
+    dependencies:
+      - target: Jimmy
+
 schemes:
+  # Simulator-UI-Tests (Workflow ios-uitest.yml): Release-Build, damit die Messwerte zur echten App passen
+  JimmyUITests:
+    build:
+      targets:
+        Jimmy: all
+        JimmyUITests: [test]
+    test:
+      config: Release
+      gatherCoverageData: false
+      targets:
+        - name: JimmyUITests
   Jimmy:
     build:
       targets:

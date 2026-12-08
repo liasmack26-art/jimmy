@@ -1,0 +1,95 @@
+name: iOS UI-Tests (Simulator)
+
+# Simulator-Durchklick-Test + Performance-Baseline im Mock-Modus (-UITestMock).
+# Kein Release, keine Signatur. Ergebnis als Artifact: Screenshots, report.txt, Logs, xcresult.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner (macos-15, macos-26, macos-latest)"
+        default: macos-15
+  push:
+    branches: [ios-nachtschicht]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-uitest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-uitest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  uitest:
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
+    timeout-minutes: 75
+    outputs:
+      nosim: ${{ steps.run.outputs.nosim }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build + UI-Tests
+        id: run
+        run: |
+          bash ios/tools/uitest.sh; rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "Exit-Code: $rc"
+          # 2 = kein iOS-26-Simulator → Ersatz-Job auf macos-26
+          [ "$rc" = "2" ] && exit 0
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.run.outputs.rc != '2'
+        with:
+          name: uitest-${{ github.run_number }}
+          if-no-files-found: warn
+          path: |
+            ios/uitest-out/screenshots/
+            ios/uitest-out/report.txt
+            ios/uitest-out/testlog-kurz.txt
+            ios/uitest-out/xcodebuild.log
+            ios/uitest-out/*.json
+            ios/uitest-out/Jimmy.xcresult.zip
+
+      - name: Ergebnis
+        if: always() && steps.run.outputs.rc != '2'
+        run: |
+          cat ios/uitest-out/report.txt || true
+          rc="${{ steps.run.outputs.rc }}"
+          if [ "$rc" = "3" ]; then echo "::error::Build kaputt"; exit 1; fi
+          if [ "$rc" = "1" ]; then echo "::warning::Tests rot (siehe report.txt)"; exit 1; fi
+
+  # Ersatz, falls macos-15 keinen iOS-26-Simulator hat
+  uitest-macos26:
+    needs: uitest
+    if: always() && needs.uitest.outputs.nosim == 'true'
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build + UI-Tests
+        id: run
+        run: |
+          bash ios/tools/uitest.sh; rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uitest-${{ github.run_number }}-macos26
+          if-no-files-found: warn
+          path: |
+            ios/uitest-out/screenshots/
+            ios/uitest-out/report.txt
+            ios/uitest-out/testlog-kurz.txt
+            ios/uitest-out/xcodebuild.log
+            ios/uitest-out/*.json
+            ios/uitest-out/Jimmy.xcresult.zip
+      - name: Ergebnis
+        if: always()
+        run: |
+          cat ios/uitest-out/report.txt || true
+          rc="${{ steps.run.outputs.rc }}"
+          if [ "$rc" != "0" ]; then echo "::warning::Exit $rc (siehe report.txt)"; exit 1; fi

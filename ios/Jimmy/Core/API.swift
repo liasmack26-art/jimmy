@@ -47,6 +47,8 @@ final class API: @unchecked Sendable {
         c.timeoutIntervalForRequest = 25
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.httpAdditionalHeaders = ["User-Agent": "Jimmy-iOS"]
+        // Demo-/UI-Test-Modus: alle Anfragen beantwortet MockServer (kein Netz)
+        if Mock.isOn { c.protocolClasses = [MockURLProtocol.self] + (c.protocolClasses ?? []) }
         return URLSession(configuration: c)
     }()
 
@@ -62,6 +64,7 @@ final class API: @unchecked Sendable {
     private let tokenLock = NSLock()
     private var tokenCache: String?
     var token: String? {
+        if Mock.isOn { return "mock" }
         tokenLock.lock(); defer { tokenLock.unlock() }
         if let t = tokenCache { return t }
         tokenCache = Keychain.get("token")
@@ -211,6 +214,7 @@ final class API: @unchecked Sendable {
     func ntfyStream(_ info: PushInfo) -> AsyncThrowingStream<NtfyMessage, Error> {
         AsyncThrowingStream { cont in
             let task = Task {
+                if Mock.isOn { cont.finish(); return }
                 do {
                     let s = info.server.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                     guard let u = URL(string: "\(s)/\(info.topic)/json") else { cont.finish(); return }
