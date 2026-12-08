@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jimmy Look – Vorschau</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d0f; overflow: hidden; }
+  /* Ersatz für Passthrough: dunkles, warmes Zimmerlicht */
+  body { background: radial-gradient(120% 90% at 40% 30%, #3a3631 0%, #24221f 45%, #121212 100%); }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .leiste { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    font: 300 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+  .leiste button { background: rgba(10,20,28,.55); color: #dff6ff; border: 1px solid rgba(127,216,255,.35); padding: 8px 12px; cursor: pointer; font: inherit; letter-spacing: inherit; }
+  .leiste button:hover, .leiste button.an { border-color: #7fd8ff; background: rgba(127,216,255,.14); }
+  .leiste .trenn { width: 1px; background: rgba(127,216,255,.25); margin: 0 6px; }
+</style>
+</head>
+<body>
+<canvas id="welt"></canvas>
+<div class="leiste" id="leiste">
+  <button id="mat">Materialisieren</button>
+  <span class="trenn"></span>
+  <button data-ring="aus">Ring aus</button>
+  <button data-ring="zuhoeren">Zuhören</button>
+  <button data-ring="lias">Lias</button>
+  <button data-ring="denkt">Denkt</button>
+  <button data-ring="jimmy">Jimmy</button>
+  <span class="trenn"></span>
+  <button id="ton">Ton an</button>
+</div>
+<script type="module" src="./src/look/vorschau.js"></script>
+</body>
+</html>

@@ -1,9 +1,12 @@
-// Jimmy Quest: Startseite (Kopplung), dann Mixed Reality mit Kugel, Würfel, Modellen und Sprache.
+// Jimmy Quest (Stufe 2): Startseite (Kopplung), dann Mixed Reality mit Hologramm-Labor, Gesten und Vollduplex-Gespräch.
+// XR-Start: requestSession läuft SYNCHRON im Klick (kein await davor) – sonst „requires user activation“ auf der Quest.
 import './style.css';
 import { log, installiereFehlerFang, onLog, logVerlauf, logJetzt, sitzung as logSitzung } from './log.js';
 import * as net from './api.js';
 import { erstelleAudio } from './audio.js';
-import { teileSaetze, fuerSprache } from './sse.js';
+import { erstelleKlang } from './look/klang.js';
+import { erstelleSprecher } from './sprecher.js';
+import { erstelleGespraech } from './gespraech.js';
 
 const Q = new URLSearchParams(location.search);
 const DEBUG = Q.get('debug') === '1';
@@ -17,7 +20,7 @@ if (EMU) {
   try {
     const { XRDevice, metaQuest3 } = await import('iwer');
     const dev = new XRDevice(metaQuest3);
-    dev.installRuntime({ forceInstall: true }); // auch wenn der Browser selbst WebXR hat
+    dev.installRuntime({ forceInstall: true });
     dev.stereoEnabled = false;
     window.__jimmyEmu = dev;
     log('info', 'IWER-Emulator aktiv (Meta Quest 3)');
@@ -26,7 +29,21 @@ if (EMU) {
 
 log('info', 'Start', { url: location.pathname + location.search, xr: !!navigator.xr, sw: 'serviceWorker' in navigator, standalone: matchMedia('(display-mode: standalone)').matches, token: net.tokenHerkunft() });
 
+// ---------- Einstellungen (Ring/Kugel, Lautstärke, Debug) ----------
+const K_EIN = 'jimmy-quest-einstellungen';
+let einstellungen = { anzeige: 'ring', lautstaerke: 0.7, debug: DEBUG };
+try { einstellungen = { ...einstellungen, ...JSON.parse(localStorage.getItem(K_EIN) || '{}') }; } catch (e) { /* egal */ }
+if (DEBUG) einstellungen.debug = true;
+function speichereEinstellungen(teil) {
+  einstellungen = { ...einstellungen, ...teil };
+  try {
+    const alt = JSON.parse(localStorage.getItem(K_EIN) || '{}');
+    localStorage.setItem(K_EIN, JSON.stringify({ ...alt, ...teil }));
+  } catch (e) { /* egal */ }
+}
+
 // ---------- Debug-Panel (DOM) ----------
+let szene = null;
 if (DEBUG) {
   const p = $('#debug'); p.hidden = false;
   const zeile = (e) => {
@@ -36,7 +53,7 @@ if (DEBUG) {
   };
   logVerlauf().forEach(zeile);
   onLog((e) => { zeile(e); if (szene) szene.debugZeile(e); });
-}
+} else onLog((e) => { if (szene && (e.lvl !== 'debug')) szene.debugZeile(e); });
 
 // ---------- Startseite ----------
 const ui = {
@@ -70,6 +87,7 @@ $('#koppelForm').addEventListener('submit', async (e) => {
     net.setzeToken(r.token); ui.code.value = '';
     log('info', 'Gekoppelt', { geraet: r.device_id ?? r.id ?? null });
     zeigeStart();
+    sprecher.ladeSchnipsel({ mhm: 'Mhm.', okay: 'Okay.' }).catch(() => {});
   } catch (err) {
     ui.fehler.textContent = err.status === 403 ? 'Code falsch oder abgelaufen' : err.status === 429 ? 'Zu viele Versuche, kurz warten' : err.message;
     log('warn', 'Koppeln fehlgeschlagen', { status: err.status });
@@ -78,179 +96,189 @@ $('#koppelForm').addEventListener('submit', async (e) => {
 });
 ui.abmelden.addEventListener('click', () => { net.vergissToken(); zeigeStart(); });
 
-// ---------- Szene + Physik (im Hintergrund laden) ----------
-let szene = null;
+// ---------- Audio, Klang, Sprecher, Gespräch ----------
 const audio = erstelleAudio(log);
+const klang = erstelleKlang({ kontext: () => audio.kontext(), lautstaerke: einstellungen.lautstaerke });
+const sprecher = erstelleSprecher({
+  audio, log,
+  tts: (text, signal) => net.api('tts', { body: { text }, headers: { Accept: 'audio/mpeg' }, roh: true, signal }).then((r) => r.arrayBuffer()),
+});
+let chatAbbruch = null;
+const gespraech = erstelleGespraech({
+  audio, api: net, sprecher, log,
+  beiText: (t) => { frage(t); },
+  beiZustand: (z, vorher) => { log('debug', 'Gespräch: ' + vorher + ' → ' + z); if (z === 'zuhoeren' && vorher === 'aus') klang.ringAn(); if (z === 'aus' && vorher !== 'aus') klang.ringAus(); },
+  beiPegel: () => {},
+  beiUnterbrechung: () => { if (chatAbbruch) { chatAbbruch.abort(); chatAbbruch = null; } },
+  beiTeil: (t) => szene && szene.untertitel(t, 'lias'),
+  beiEnde: (grund) => { log('info', 'Gespräch Ende', { grund }); if (szene && grund === 'danke') szene.untertitel('Gerne!', 'jimmy'); },
+});
+if (net.hatToken()) sprecher.ladeSchnipsel({ mhm: 'Mhm.', okay: 'Okay.' }).catch(() => {});
+function sprechGeste(an, quelle) {
+  if (!net.hatToken()) { szene && szene.untertitel('Erst koppeln', 'status'); return; }
+  if (!audio.hatMikro && an) {
+    // noch kein Mikro (z. B. Abfrage beim XR-Start abgelehnt/übersehen) → jetzt sauber anfragen, mit HUD-Hinweis
+    log('info', 'Mikro wird angefragt (Sprech-Geste)', { quelle });
+    if (szene) szene.hinweis('MIKROFON', 'Bitte Mikrofon erlauben, damit ich dich höre.', 4000);
+    audio.mikroHolen().then((ok) => {
+      if (ok) { if (szene) szene.hinweis('MIKROFON BEREIT', 'Sprich einfach.', 1800); return; }
+      log('warn', 'Kein Mikro → Reden geht nicht', { quelle });
+      if (szene) { szene.hinweis('KEIN MIKROFON', 'Quest-Browser: Schloss-Symbol → Mikrofon erlauben, dann neu starten.', 7000); szene.untertitel('Kein Mikro – Erlaubnis geben', 'status'); }
+    });
+  }
+  log('debug', 'Sprech-Geste ' + (an ? 'an' : 'aus'), { quelle });
+  if (an) gespraech.druecken(); else gespraech.loslassen();
+}
+
+// ---------- Szene + Physik (im Hintergrund laden) ----------
+async function regalListe() {
+  const [lib, eigen] = await Promise.all([net.api('models/library').catch(() => []), net.regal().catch(() => [])]);
+  return [
+    ...(Array.isArray(lib) ? lib : []).map((m) => ({ id: 'lib:' + m.id, name: m.name, unter: m.kategorie || 'Bibliothek', teile: m.teile })),
+    ...(Array.isArray(eigen) ? eigen : []).map((m) => ({ id: 'm:' + m.id, name: m.name || 'Modell ' + m.id, unter: 'Eigenes Regal', teile: m.teile })),
+  ];
+}
+let bibliothek = null;
+async function regalLaden(id) {
+  id = String(id);
+  if (id.startsWith('lib:')) {
+    const lid = id.slice(4);
+    if (!bibliothek) bibliothek = await net.api('models/library').catch(() => []);
+    const e = (bibliothek || []).find((m) => m.id === lid) || { id: lid, name: lid };
+    return ladeGlb('models/library/' + encodeURIComponent(lid) + '.glb', e);
+  }
+  return ladeVomServer(id.startsWith('m:') ? id.slice(2) : id);
+}
+
 const bereitP = (async () => {
   const [{ erstellePhysik }, { erstelleSzene }] = await Promise.all([import('./physik.js'), import('./szene.js')]);
   const physik = await erstellePhysik(log);
   szene = erstelleSzene({
-    canvas: $('#welt'), log, physik, debug: DEBUG,
-    beiSprechen: (an, quelle) => (an ? hoerStart(quelle) : hoerEnde(quelle)),
-    beiRegal: { liste: () => net.regal(), laden: (id) => ladeVomServer(id) },
+    canvas: $('#welt'), log, physik, klang, api: net.api, debug: einstellungen.debug, einstellungen, speichereEinstellungen,
+    sprache: () => ({ zustand: gespraech.zustand(), pegel: gespraech.pegel() }),
+    beiSprechen: sprechGeste,
+    beiRegal: { liste: regalListe, laden: regalLaden },
   });
-  szene.beiEnde = () => zeigeStart();
+  szene.beiEnde = () => { gespraech.stopp('stopp'); zeigeStart(); };
   if (DEBUG) logVerlauf().forEach((e) => szene.debugZeile(e));
   log('info', 'Szene bereit');
   return szene;
 })();
 bereitP.catch((e) => { log('error', 'Szene/Physik laden fehlgeschlagen: ' + e.message, { stack: String(e.stack).slice(0, 1200) }); ui.hinweis.textContent = 'Fehler beim Laden: ' + e.message; });
 
-async function xrInfo() {
+// XR-Unterstützung VORHER klären (im Klick darf nichts mehr awaitet werden)
+let xr = null;
+const xrP = (async () => {
   if (!navigator.xr) return { ar: false, vr: false };
   const [ar, vr] = await Promise.all([navigator.xr.isSessionSupported('immersive-ar').catch(() => false), navigator.xr.isSessionSupported('immersive-vr').catch(() => false)]);
   return { ar, vr };
-}
-xrInfo().then((x) => {
+})();
+ui.los.disabled = true; ui.los.textContent = 'Lade …';
+Promise.all([xrP, bereitP]).then(([x]) => {
+  xr = x;
   log('info', 'XR-Unterstützung', x);
+  ui.los.disabled = false;
   ui.los.textContent = x.ar || x.vr ? 'Jimmy starten' : 'Jimmy starten (ohne Brille)';
   if (!x.ar && !x.vr) ui.hinweis.textContent = 'Kein WebXR – Vorschau am Bildschirm, Leertaste halten zum Sprechen.';
-});
+}).catch(() => {});
+// Mikro schon vorab holen, wenn die Erlaubnis da ist (dann ohne Abfrage)
+try { navigator.permissions && navigator.permissions.query({ name: 'microphone' }).then((p) => { if (p.state === 'granted') audio.mikroHolen(); }).catch(() => {}); } catch (e) { /* egal */ }
 
-ui.los.addEventListener('click', async () => {
-  ui.los.disabled = true;
-  try {
-    // Mikro-Erlaubnis vor dem XR-Start (in der Nutzer-Geste)
-    audio.kontext();
-    const mik = await audio.mikroHolen();
-    if (!mik) ui.hinweis.textContent = 'Ohne Mikro geht nur Text – Erlaubnis in den Browser-Einstellungen geben.';
-    const s = await bereitP;
-    const x = await xrInfo();
-    if (x.ar || x.vr) {
-      ui.start.hidden = true;
-      try { await s.starteXR(); }
-      catch (e) { log('error', 'XR-Start fehlgeschlagen: ' + e.message); ui.hinweis.textContent = 'XR-Start ging nicht: ' + e.message; zeigeStart(); }
-    } else {
-      ui.start.hidden = true; ui.laeuft.hidden = false;
-      s.starteDesktop();
-      log('info', 'Desktop-Vorschau gestartet');
-    }
-  } finally { ui.los.disabled = false; }
+ui.los.addEventListener('click', () => {
+  if (!szene || !xr) return;
+  // ALLES SYNCHRON bis requestSession (Quest: „requires user activation“)
+  audio.kontext(); klang.entsperren();
+  if (xr.ar || xr.vr) {
+    const modus = xr.ar ? 'immersive-ar' : 'immersive-vr';
+    let p;
+    try { p = szene.starteXR(modus); } catch (e) { p = Promise.reject(e); }
+    ui.start.hidden = true; ui.los.disabled = true;
+    if (!audio.hatMikro) audio.mikroHolen().then((ok) => { if (!ok) log('warn', 'Ohne Mikro: nur Gesten, kein Reden'); });
+    p.then(() => { ui.los.disabled = false; })
+      .catch((e) => {
+        ui.los.disabled = false;
+        log('error', 'XR-Start fehlgeschlagen: ' + e.message, { name: e.name, brauchtKlick: !!e.brauchtKlick });
+        zeigeStart();
+        ui.hinweis.textContent = e.brauchtKlick ? 'Bitte nochmal auf „Jimmy starten“ tippen.' : 'XR-Start ging nicht: ' + e.message;
+      });
+  } else {
+    ui.start.hidden = true; ui.laeuft.hidden = false;
+    audio.mikroHolen();
+    szene.starteDesktop();
+    log('info', 'Desktop-Vorschau gestartet');
+  }
 });
 $('#zurueck').addEventListener('click', () => zeigeStart());
 
-// ---------- Sprache: zuhören → STT → Chat (SSE) → TTS ----------
-let zustand = 'bereit', chatAbbruch = null, ttsKette = null, generation = 0;
-const saetze = [];
-
-function hoerStart(quelle) {
-  if (!net.hatToken()) { szene && szene.kugel.untertitel('Erst koppeln', 'status'); return; }
-  if (!audio.hatMikro) { szene && szene.kugel.untertitel('Kein Mikro', 'status'); log('warn', 'Zuhören ohne Mikro'); return; }
-  // Unterbrechen: laufende Antwort stoppen
-  stoppeAntwort();
-  if (!audio.aufnahmeStarten()) return;
-  zustand = 'hoert';
-  szene.kugel.untertitel('Ich höre …', 'status');
-  log('debug', 'Zuhören an', { quelle });
-}
-
-async function hoerEnde(quelle) {
-  if (zustand !== 'hoert') return;
-  zustand = 'denkt';
-  const { blob, dauer } = await audio.aufnahmeStoppen();
-  log('debug', 'Zuhören aus', { quelle, dauer_ms: Math.round(dauer), bytes: blob ? blob.size : 0 });
-  if (!blob) { zustand = 'bereit'; szene.kugel.untertitel('Zu kurz – Geste halten und sprechen', 'status'); return; }
-  szene.kugel.untertitel('…', 'status');
-  let text = '';
-  try {
-    const r = await net.stt(blob);
-    text = (r && r.text || '').trim();
-    log('info', 'STT', { zeichen: text.length, dauer_ms: r && r.dauer_ms });
-  } catch (e) {
-    zustand = 'bereit';
-    szene.kugel.untertitel(e.status === 503 ? 'Spracherkennung gerade aus' : 'Nicht verstanden (' + e.message + ')', 'status');
-    log('error', 'STT-Fehler: ' + e.message, { status: e.status }); return;
-  }
-  if (!text) { zustand = 'bereit'; szene.kugel.untertitel('Nichts verstanden', 'status'); return; }
-  await frage(text);
-}
-
-function stoppeAntwort() {
-  generation++;
-  if (chatAbbruch) { chatAbbruch.abort(); chatAbbruch = null; }
-  saetze.length = 0; audio.stoppe();
-  if (zustand === 'spricht' || zustand === 'denkt') zustand = 'bereit';
-}
-
-// Text an Jimmy (auch für __jimmy.sage). Liefert {antwort, ereignisse}
+// ---------- Chat: Text → Jimmy (SSE) → Sprecher + Szene ----------
 async function frage(text) {
   await bereitP;
-  stoppeAntwort();
-  const gen = generation;
-  zustand = 'denkt';
-  szene.kugel.untertitel(text, 'lias');
-  let antwort = '', offen = '';
-  const ereignisse = [];
+  if (chatAbbruch) { chatAbbruch.abort(); chatAbbruch = null; }
+  const m = sprecher.neueAntwort();
   const ac = new AbortController(); chatAbbruch = ac;
   const t0 = performance.now();
-  let ersteDelta = 0;
-  const neuerSatz = (s) => { s = fuerSprache(s); if (s) { saetze.push(s); sprecheKette(gen); } };
-  await net.chat(text, {
-    start: (d) => ereignisse.push(['start', d]),
-    delta: (d) => {
-      if (gen !== generation) return;
-      if (!ersteDelta) ersteDelta = performance.now() - t0;
-      antwort += d.text || ''; offen += d.text || '';
-      szene.kugel.untertitel(antwort, 'jimmy');
-      const { saetze: fertig, rest } = teileSaetze(offen);
-      offen = rest; fertig.forEach(neuerSatz);
-    },
-    tool: (d) => { ereignisse.push(['tool', d]); if (gen === generation && !antwort && d.status === 'start') szene.kugel.untertitel(d.label || 'Jimmy arbeitet …', 'status'); },
-    modell: (d) => { ereignisse.push(['modell', d]); log('info', 'Event modell', d); if (d && d.id !== undefined) ladeVomServer(d.id); },
-    szene: (d) => { ereignisse.push(['szene', d]); log('info', 'Event szene', d); szenenAktion(d); },
-    proposal: (d) => ereignisse.push(['proposal', d]),
-    done: (d) => { ereignisse.push(['done', d]); },
-    error: (d) => {
-      ereignisse.push(['error', d]);
-      if (d && d.detail === 'Abgebrochen') return;
-      log('error', 'Chat-Fehler: ' + (d && d.detail), d);
-      if (gen === generation) szene.kugel.untertitel('Fehler: ' + (d && d.detail || 'unbekannt'), 'status');
-    },
-  }, ac.signal);
-  if (chatAbbruch === ac) chatAbbruch = null;
-  if (gen === generation) {
-    if (offen.trim()) neuerSatz(offen);
-    if (!antwort && !ereignisse.some((e) => e[0] === 'error')) szene.kugel.untertitel('Erledigt.', 'jimmy');
-    if (!saetze.length && !audio.spielt && zustand === 'denkt') zustand = 'bereit';
+  let antwort = '', ersteDelta = 0;
+  const ereignisse = [];
+  szene.untertitel(text, 'lias');
+  try {
+    await net.chat(text, {
+      start: (d) => ereignisse.push(['start', d]),
+      delta: (d) => {
+        if (ac.signal.aborted) return;
+        if (!ersteDelta) ersteDelta = performance.now() - t0;
+        antwort += d.text || '';
+        sprecher.text(d.text || '', m);
+        szene.untertitel(antwort, 'jimmy');
+      },
+      tool: (d) => { ereignisse.push(['tool', d]); if (!antwort && d.status === 'start') szene.untertitel(d.label || 'Jimmy arbeitet …', 'status'); },
+      modell: (d) => { ereignisse.push(['modell', d]); log('info', 'Event modell', d); if (d && d.id !== undefined) ladeVomServer(d.id); },
+      modell_glb: (d) => { ereignisse.push(['modell_glb', d]); log('info', 'Event modell_glb', d); if (d && d.url) ladeGlb(d.url, d); },
+      szene: (d) => { ereignisse.push(['szene', d]); log('info', 'Event szene', d); szenenAktion(d); },
+      proposal: (d) => ereignisse.push(['proposal', d]),
+      done: (d) => ereignisse.push(['done', d]),
+      error: (d) => {
+        ereignisse.push(['error', d]);
+        if (d && d.detail === 'Abgebrochen') return;
+        log('error', 'Chat-Fehler: ' + (d && d.detail), d);
+        szene.untertitel('Fehler: ' + (d && d.detail || 'unbekannt'), 'status');
+      },
+    }, ac.signal);
+  } finally {
+    sprecher.ende(m);
+    if (chatAbbruch === ac) chatAbbruch = null;
   }
+  if (!antwort && !ac.signal.aborted && !ereignisse.some((e) => e[0] === 'error')) szene.untertitel('Erledigt.', 'jimmy');
   log('info', 'Chat fertig', { zeichen: antwort.length, erste_ms: Math.round(ersteDelta), gesamt_ms: Math.round(performance.now() - t0), events: ereignisse.map((e) => e[0]) });
   return { antwort, ereignisse };
-}
-
-// TTS: Sätze nacheinander holen und abspielen (der nächste wird schon geholt, während einer läuft)
-let vorgeholt = null;
-function sprecheKette(gen) {
-  if (ttsKette) return;
-  ttsKette = (async () => {
-    try {
-      while (saetze.length && gen === generation) {
-        const s = saetze.shift();
-        const p = vorgeholt && vorgeholt.text === s ? vorgeholt.p : net.tts(s);
-        vorgeholt = null;
-        let ton;
-        try { ton = await p; } catch (e) { log('error', 'TTS-Fehler: ' + e.message, { status: e.status }); continue; }
-        if (gen !== generation) break;
-        if (saetze.length) { const n = saetze[0]; vorgeholt = { text: n, p: net.tts(n) }; vorgeholt.p.catch(() => {}); }
-        zustand = 'spricht';
-        try { await audio.spiele(ton.daten); } catch (e) { log('error', 'Abspielen fehlgeschlagen: ' + e.message); }
-      }
-    } finally {
-      ttsKette = null;
-      if (gen === generation && !saetze.length && zustand === 'spricht') zustand = 'bereit';
-      if (saetze.length && gen === generation) sprecheKette(gen);
-    }
-  })();
 }
 
 async function ladeVomServer(id) {
   await bereitP;
   try {
     const r = await net.holeModell(id);
-    const m = r.modell || r;
-    const erg = szene.ladeModell(m, { id: r.id ?? id });
-    if (!erg.ok) szene.kugel.untertitel('Modell kaputt: ' + erg.fehler.join(', '), 'status');
+    const erg = szene.ladeModell(r.modell || r, { id: r.id ?? id });
+    if (!erg.ok) szene.untertitel('Modell kaputt: ' + erg.fehler.join(', '), 'status');
     return erg;
-  } catch (e) { log('error', 'Modell laden fehlgeschlagen: ' + e.message, { id }); szene.kugel.untertitel('Modell nicht geladen', 'status'); return { ok: false, fehler: [e.message] }; }
+  } catch (e) { log('error', 'Modell laden fehlgeschlagen: ' + e.message, { id }); szene.untertitel('Modell nicht geladen', 'status'); return { ok: false, fehler: [e.message] }; }
+}
+
+// GLB: url (relativ zu api/) oder ArrayBuffer. info = {id, name, lizenz, autor, skala_m, teile}
+async function ladeGlb(quelle, info = {}) {
+  await bereitP;
+  try {
+    let buf = quelle;
+    if (typeof quelle === 'string') {
+      const url = quelle.replace(/^\/?(jimmy\/)?api\//, '');
+      const r = await net.api(url, { roh: true, headers: { Accept: 'model/gltf-binary' } });
+      buf = await r.arrayBuffer();
+    }
+    if (!(buf instanceof ArrayBuffer)) throw new Error('kein ArrayBuffer');
+    const kopfzeile = new TextDecoder().decode(new Uint8Array(buf, 0, 4));
+    if (kopfzeile !== 'glTF') throw new Error('keine GLB-Datei');
+    const erg = await szene.ladeGlb(buf, info);
+    if (!erg.ok) szene.untertitel('Modell kaputt: ' + (erg.fehler || []).join(', '), 'status');
+    return erg;
+  } catch (e) { log('error', 'GLB laden fehlgeschlagen: ' + e.message, { id: info.id }); szene.untertitel('Modell nicht geladen', 'status'); return { ok: false, fehler: [e.message] }; }
 }
 
 function szenenAktion(d) {
@@ -260,50 +288,44 @@ function szenenAktion(d) {
     case 'zerlegen': return szene.zerlegen(id);
     case 'zusammensetzen': return szene.zusammensetzen(id);
     case 'wegraeumen': return szene.wegraeumen(id);
-    case 'alles_wegraeumen': szene.allesWegraeumen(); return true;
+    case 'alles_wegraeumen': szene.allesWeg(); return true;
+    case 'physik': return szene.setzePhysik(d.modus);
+    case 'fenster': return szene.fenster(d.inhalt);
+    case 'wuerfel': return !!szene.rufeWuerfel();
     default: log('warn', 'Unbekannte Szenen-Aktion', d); return false;
   }
 }
 
-// Pegel → Kugel (jedes Frame)
-function pegelSchleife() {
-  if (szene) {
-    let p = 0;
-    if (zustand === 'hoert') p = audio.mikroPegel();
-    else if (audio.spielt) p = audio.sprechPegel();
-    szene.kugel.setzePegel(p);
-    szene.kugel.setzeGluehen(zustand === 'hoert' ? 0.95 : zustand === 'denkt' ? 0.75 + 0.2 * Math.sin(performance.now() / 220) : zustand === 'spricht' ? 0.9 : 0.55);
-  }
-  requestAnimationFrame(pegelSchleife);
-}
-requestAnimationFrame(pegelSchleife);
-// In XR läuft window.requestAnimationFrame nicht → Pegel zusätzlich im XR-Takt
-bereitP.then((s) => {
-  const orig = s.kugel.update;
-  s.kugel.update = (dt, zeit, cam) => {
-    let p = 0;
-    if (zustand === 'hoert') p = audio.mikroPegel(); else if (audio.spielt) p = audio.sprechPegel();
-    s.kugel.setzePegel(p);
-    orig(dt, zeit, cam);
-  };
-}).catch(() => {});
-
 // ---------- Selbsttest-Haken (Emulator/Playwright) ----------
+const warteSzene = async () => { await bereitP; return szene; };
 window.__jimmy = {
   bereit: () => bereitP.then(() => true),
-  ladeModell: async (json, id) => { await bereitP; return szene.ladeModell(json, { id }); },
+  ladeModell: async (json, id) => (await warteSzene()).ladeModell(json, { id }),
   ladeVomServer,
-  zerlegen: async (id) => { await bereitP; return szene.zerlegen(id); },
-  zusammensetzen: async (id) => { await bereitP; return szene.zusammensetzen(id); },
-  wegraeumen: async (id) => { await bereitP; return szene.wegraeumen(id); },
-  szene: (aktion, modell_id) => szenenAktion({ aktion, modell_id }),
+  ladeGlb: (quelle, info) => ladeGlb(quelle, info),
+  zerlegen: async (id) => (await warteSzene()).zerlegen(id),
+  zusammensetzen: async (id) => (await warteSzene()).zusammensetzen(id),
+  wegraeumen: async (id) => (await warteSzene()).wegraeumen(id),
+  szene: (aktion, extra = {}) => szenenAktion({ aktion, ...(typeof extra === 'object' ? extra : { modell_id: extra }) }),
+  physik: async (modus) => (await warteSzene()).setzePhysik(modus),
+  fenster: async (inhalt, quelle) => { const f = (await warteSzene()).fenster(inhalt, quelle); return quelle ? !!f : f; },
+  anzeige: async (a) => (await warteSzene()).setzeAnzeige(a),
   sage: (text) => frage(String(text)),
-  wuerfel: async () => { await bereitP; return szene.neuerWuerfel().id; },
-  regal: async () => { await bereitP; return szene.oeffneRegal(); },
-  menue: async (id) => { await bereitP; szene.menueAktion(id); },
+  wuerfel: async () => (await warteSzene()).neuerWuerfel().id,
+  rufeWuerfel: async () => (await warteSzene()).rufeWuerfel().id,
+  regal: () => regalListe(),
+  // Hände simulieren: fn(t) → {links, rechts, kopf?} | {links, rechts} | {folge:[…], ms} | null (aus). Format siehe eingabe.js
+  haende: async (quelle) => { (await warteSzene()).eingabe.setzeTest(quelle); return true; },
+  raum: async (daten) => { (await warteSzene()).raumTest(daten); return true; },
+  hoeren: (an) => sprechGeste(!!an, 'test'),
+  gespraechStopp: () => gespraech.stopp('stopp'),
   tts: async (text, engine) => { audio.kontext(); const r = await net.tts(text, engine); const t0 = performance.now(); const sp = audio.spiele(r.daten); let maxPegel = 0; const iv = setInterval(() => { maxPegel = Math.max(maxPegel, audio.sprechPegel()); }, 30); await sp; clearInterval(iv); return { stimme: r.stimme, bytes: r.daten.byteLength, dauer_ms: Math.round(performance.now() - t0), maxPegel: +maxPegel.toFixed(3) }; },
-  hoeren: (an) => (an ? hoerStart('test') : hoerEnde('test')),
-  status: () => ({ zustand, token: net.tokenHerkunft(), logSitzung, mikro: audio.hatMikro, ...(szene ? szene.status() : { szene: false }) }),
+  status: () => ({
+    token: net.tokenHerkunft(), logSitzung, mikro: audio.hatMikro,
+    gespraech: { zustand: gespraech.zustand(), modus: gespraech.modus(), pegel: +gespraech.pegel().toFixed(3) },
+    sprecher: { spricht: sprecher.spricht },
+    ...(szene ? szene.status() : { szene: false }),
+  }),
   log: (msg, data) => { log('info', 'Test: ' + msg, data); logJetzt(); },
   logJetzt,
   get _szene() { return szene; },

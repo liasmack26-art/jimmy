@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Jimmy Quest – Bedienteile (Vorschau)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #03070b; overflow: hidden; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #dff6ff; }
+  canvas { display: block; }
+  .leiste { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 14px; align-items: center; padding: 10px 14px; border: 1px solid rgba(127,216,255,.35); background: rgba(5,14,22,.72); letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+  .leiste input[type=range] { width: 180px; accent-color: #7fd8ff; }
+  .leiste button { background: transparent; color: #dff6ff; border: 1px solid rgba(127,216,255,.45); padding: 4px 9px; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; cursor: pointer; }
+  .leiste button:hover { background: rgba(127,216,255,.15); }
+  .marke { position: fixed; left: 16px; top: 14px; letter-spacing: .3em; font-size: 11px; color: rgba(127,216,255,.75); }
+</style>
+</head>
+<body>
+<div class="marke">JIMMY · BEDIENTEILE · VORSCHAU OHNE XR</div>
+<div class="leiste">
+  <label>Knüllen <input id="knuell" type="range" min="0" max="1" step="0.01" value="0"></label>
+  <button data-kamera="gesamt">Gesamt</button><button data-kamera="menue">Menü</button><button data-kamera="fenster">Fenster</button><button data-kamera="muell">Müll</button>
+  <button id="seite">Seite ›</button><button id="wurf">Wurf</button>
+</div>
+<script type="module" src="./src/ui/vorschau.js"></script>
+</body>
+</html>

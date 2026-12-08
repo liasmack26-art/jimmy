@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test \"test/*.test.js\"",
-    "e2e": "node e2e/emu.mjs"
+    "e2e": "vite build --logLevel warn && node e2e/emu.mjs && node e2e/gesten.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
