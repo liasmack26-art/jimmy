@@ -422,7 +422,7 @@ Request (Header `Accept: text/event-stream`):
 ```
 - `conversation_id`: `null` = aktuelles Hauptgespräch (wird angelegt, falls keins da).
 - `mode`: `text` oder `sprache` (Sprache: Jimmy antwortet kürzer, ohne Markdown, damit die App es vorlesen kann. Spracherkennung und Vorlesen macht die App selbst oder über `/api/stt` und `/api/tts`, der Chat bekommt nur Text).
-- `client` (optional, seit 2026-12-07, max. 20 Zeichen): welche App fragt, z. B. `ios`, `web`, `quest`. Bei `quest` bekommt Jimmy den Kontext „Lias ist in der Meta Quest 3 (Mixed Reality). 3D-Dinge baust du mit modell_bauen, steuerst sie mit szene_steuern. Kurz antworten.“
+- `client` (optional, seit 2026-12-07, max. 20 Zeichen): welche App fragt, z. B. `ios`, `web`, `quest`. Bei `quest` bekommt Jimmy einen Quest-Kontext (seit Stufe 2, 2026-12-07): locker und menschlich, sehr kurz, erst ein kurzer Satz, dann Werkzeuge, Aufträge kurz bestätigen („Okay, mach ich.“), Modelle erst aus der Bibliothek (`modell_suchen`, falls vorhanden), sonst `modell_bauen`, Szene per `szene_steuern`, Gesten kurz erklären können (Text: `QUEST_CONTEXT` in `server/jimmy/brain.py`).
 
 Antwort `200`, `Content-Type: text/event-stream`. Ereignisse (je `event:` + `data:` als JSON):
 ```
@@ -457,7 +457,10 @@ Alle 15 s kommt ein Kommentar `: ping` (Verbindung halten). Nach `done` oder `er
 
 Neue Events (seit 2026-12-07, für die Quest-App; andere Apps ignorieren unbekannte Events):
 - `modell` `{id, name, teile}` – nach `modell_bauen` oder `modell_laden`. Die Quest holt `GET /api/models/{id}` und stellt das Modell vor Lias.
-- `szene` `{aktion, modell_id?}` – `aktion`: `zerlegen` (Explosionsansicht), `zusammensetzen`, `wegraeumen` (ein Modell; ohne `modell_id` das zuletzt gezeigte), `alles_wegraeumen`.
+- `szene` `{aktion, modell_id?, modus?, inhalt?}` – `aktion`: `zerlegen` (Explosionsansicht), `zusammensetzen`, `wegraeumen` (ein Modell; ohne `modell_id` das zuletzt gezeigte), `alles_wegraeumen`; seit Stufe 2 außerdem:
+  - `physik` mit `modus`: `normal`, `mond`, `mars`, `jupiter`, `schwerelos`, `zeitlupe` → `{"aktion": "physik", "modus": "mond"}` (Quest blendet weich über + HUD-Hinweis)
+  - `fenster` mit `inhalt`: `tag` (Tagesplan), `todos`, `wetter` → `{"aktion": "fenster", "inhalt": "tag"}` (nur auf ausdrücklichen Befehl; Lias zeichnet dann ein Rechteck an die Wand, Daten holt die Quest aus `/api/day`, `/api/todos`, `/api/weather`)
+  - `wuerfel` → `{"aktion": "wuerfel"}` (Würfel zu Lias herbeirufen; ohne `modell_id`)
 Beide kommen direkt nach dem `tool`-Event mit `status: "fertig"` des jeweiligen Werkzeugs.
 
 Werkzeuge für 3D (Jimmy wählt sie selbst, in allen Apps verfügbar; Modelle landen im Regal, Abschnitt 14):
@@ -467,7 +470,7 @@ Werkzeuge für 3D (Jimmy wählt sie selbst, in allen Apps verfügbar; Modelle la
 | `modell_bauen` | `{beschreibung, name?}` | Claude erzeugt Modell-JSON v1 (strukturierte Ausgabe, effort medium), Server prüft/klemmt, speichert (`source: "jimmy"`), Event `modell`. Kosten im Zähler als `purpose: "modell"`. Dauert ca. 10–60 s. |
 | `modelle_lesen` | `{}` | Regal (neueste 50) |
 | `modell_laden` | `{id?}` oder `{name?}` | Modell aus dem Regal → Event `modell` (Name: erst genau, dann „enthält“, neuestes) |
-| `szene_steuern` | `{aktion, modell_id?}` | Event `szene` |
+| `szene_steuern` | `{aktion, modell_id?, modus?, inhalt?}` | Event `szene` (`physik` braucht `modus`, `fenster` braucht `inhalt`, sonst Werkzeug-Fehler) |
 
 Labels (`tool`-Event): „Baue ein 3D-Modell“, „Schaue ins Regal“, „Hole ein Modell“, „Bewege die 3D-Szene“.
 
@@ -604,6 +607,32 @@ Body = rohes Audio, `Content-Type`: `audio/webm`, `audio/ogg`, `audio/wav`, `aud
 `dauer_ms` = Länge des Audios, `verarbeitung_ms` = Zeit bei Deepgram. Deepgram: `model=nova-3`, `language=de`, `smart_format`, `punctuate`. Leerer `text` = nichts verstanden.
 Fehler: `400` kein/zu kurzes Audio, `413` zu groß, `415` falscher Content-Type, `503` kein Key oder Deepgram lehnt Key/Konto ab, `502` Deepgram-Fehler/nicht erreichbar. Kostenzähler: `purpose: "stt"`, `input` = Audio-ms.
 
+### `WS /api/stt/live` (Live-Spracherkennung, Vollduplex, seit 2026-12-07)
+WebSocket-Proxy zu Deepgram live. URL über den Funnel: `wss://jarvis-pi.tailbbb2af.ts.net/jimmy/api/stt/live` (lokal `ws://127.0.0.1:8795/api/stt/live`). Deepgram-Parameter (fest): `model=nova-3`, `language=de`, `encoding=linear16`, `sample_rate=<rate>`, `channels=1`, `interim_results`, `endpointing=300`, `utterance_end_ms=1000`, `vad_events`, `smart_format`, `punctuate`. Der Key bleibt am Pi.
+
+Client → Server:
+1. Erste Nachricht (Text, innerhalb 10 s): `{"typ": "start", "token": "jmy_…", "rate": 16000}` – `token` = Geräte-Token wie beim Bearer-Header (ohne Token geht auch das Session-Cookie der alten PWA, dann nur vom eigenen Origin). `rate` optional (Standard 16000; erlaubt 8000, 16000, 22050, 24000, 32000, 44100, 48000).
+2. Danach Binär-Frames: PCM16 little endian, mono, `rate` Hz, 20–100 ms je Frame (max. 256 KB).
+3. `{"typ": "stop"}` beendet: Server schickt Deepgram `CloseStream`, liefert die letzten Ergebnisse und schließt (Code 1000).
+
+Server → Client (Text-JSON):
+```
+{"typ": "bereit"}                                              Deepgram verbunden, Audio schicken
+{"typ": "spricht"}                                             Deepgram hört Sprache (SpeechStarted) – für Barge-in
+{"typ": "teil", "text": "Flugzeug", "gesamt": "Bau mir ein Flugzeug"}   Zwischenstand (interim) des aktuellen Stücks; gesamt = ganze Äußerung bisher
+{"typ": "satz", "text": "Bau mir ein", "gesamt": "Bau mir ein"}         Stück ist final (is_final)
+{"typ": "ende", "text": "Bau mir ein Flugzeug."}               Äußerung fertig (speech_final oder UtteranceEnd), ganzer Text → an /api/chat
+{"typ": "fehler", "msg": "Nicht angemeldet"}                   danach wird meist geschlossen
+```
+`ende` kommt pro Äußerung genau einmal (nur wenn Text da ist), auch beim Schließen für einen angefangenen Satz. Fehler: `Nicht angemeldet` (Close-Code 4401), falsche Start-Nachricht/`rate` (1008), `Keine Spracherkennung: Deepgram-Key fehlt am Pi.` / `Deepgram lehnt ab (401) …` / `Deepgram nicht erreichbar` (1011), `Zeitlimit (30 min), bitte neu verbinden`. Der Server schickt Deepgram alle 4 s ohne Audio ein `KeepAlive`, die Verbindung darf also Pausen haben. Kostenzähler wie oben (`purpose: "stt"`, Audio-ms aus den gesendeten Bytes).
+Beispiel (Browser):
+```js
+const ws = new WebSocket('wss://jarvis-pi.tailbbb2af.ts.net/jimmy/api/stt/live');
+ws.onopen = () => ws.send(JSON.stringify({ typ: 'start', token, rate: 16000 }));
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.typ === 'ende') frageJimmy(m.text); };
+// AudioWorklet liefert Int16Array → ws.send(pcm.buffer)
+```
+
 ---
 
 ## 14. 3D-Modelle (Regal, für die Quest-App, seit 2026-12-07)
@@ -659,6 +688,37 @@ Unbekannte Felder werden entfernt, nicht benötigte Maße der Form ebenso.
 ### `POST /api/models` Body = Modell-JSON → `201` `{id, name, beschreibung, teile, created, updated}` (geprüft wie beim Werkzeug; `400` wenn unbrauchbar)
 ### `PATCH /api/models/{id}` `{"name": "Mein Flieger"}` → wie Listeneintrag (Name auch im Modell-JSON)
 ### `DELETE /api/models/{id}` → `{"ok": true}` (`404` wenn unbekannt)
+
+### Modell-Bibliothek (fertige GLB-Modelle, seit 2026-12-07)
+60 fertige Modelle (Raumfahrt, Planeten, Atom/Moleküle, Elektromotor, Getriebe, Organe, Flugzeuge, Fahrzeuge, Tiere, Werkzeuge, Möbel) aus Quellen mit freier Lizenz (CC0, CC BY, NASA Public Domain) bzw. eigene prozedurale Modelle. Dateien am Pi in `~/jimmy/data/modelle/` (`<id>.glb` + `katalog.json`), nicht im Git; Skripte, Katalog und `LIZENZEN.md` in `server/modelle-quellen/`. GLBs enthalten nur Kern-glTF 2.0 (keine Draco/Meshopt/WebP/Basisu, Texturen PNG/JPG eingebettet), max. ~6 MB. Einheiten der GLBs sind **nicht** einheitlich (Originalmaßstab der Quelle) → die Quest skaliert auf `skala_m`.
+
+#### `GET /api/models/library` → Liste (nur Einträge, deren Datei da ist)
+```json
+[{"id": "saturn_v", "name": "Saturn-V-Rakete", "kategorie": "Raumfahrt",
+  "schlagworte_de": ["rakete", "mondrakete"], "schlagworte_en": ["rocket", "saturn v"],
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)", "autor": "NASA",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/…", "groesse": 731992, "teile": 22,
+  "skala_m": 0.7, "datei": "saturn_v.glb"}]
+```
+| Feld | Bedeutung |
+|---|---|
+| `id` | `[a-z0-9_]`, zugleich Dateiname |
+| `groesse` | Dateigröße in Bytes |
+| `teile` | Anzahl Knoten mit Mesh (zum Zerlegen; `1` = nicht zerlegbar) |
+| `skala_m` | sinnvolle größte Ausdehnung beim Hinstellen (Meter) |
+| `lizenz`, `autor`, `quelle_url` | Namensnennung – bei CC BY in der Quest beim Modell anzeigen |
+
+#### `GET /api/models/library/{id}.glb` → GLB (`model/gltf-binary`, `Cache-Control: private, max-age=604800`, ETag)
+Nur ids aus dem Katalog (`404` sonst, keine Pfade). Auth wie alle App-Endpunkte (Bearer/Session).
+
+#### Werkzeug `modell_suchen(suchbegriff)` + SSE-Event `modell_glb`
+Jimmy sucht zuerst in der Bibliothek (unscharf, Deutsch/Englisch, Tippfehler, Teilwörter wie „Motor“ → Elektromotor) und nimmt nur ohne Treffer `modell_bauen`. Bei Treffer kommt im Chat-Stream (wie `modell`):
+```
+event: modell_glb
+data: {"id": "elektromotor", "name": "Elektromotor (Gleichstrom)", "url": "models/library/elektromotor.glb",
+       "lizenz": "CC0 1.0", "autor": "Jimmy-Projekt (prozedural, glbbau.py)", "skala_m": 0.4, "teile": 20}
+```
+`url` ist relativ zu `/api/` (wie die anderen Endpunkte, also `…/jimmy/api/models/library/elektromotor.glb`). Die Quest lädt das GLB mit Token, skaliert auf `skala_m`, stellt es vor Lias (Hologramm-Look, greifbar, Physik) und zerlegt bei `teile > 1` nach Mesh-Knoten.
 
 ---
 
@@ -716,9 +776,40 @@ Meter, y oben, Ursprung = Raumecke am Boden (`"ursprung": "ecke_boden"`), x/z im
 | `items[].model_id` | optional, Verweis auf `/api/models/{id}` (statt/zusätzlich zu `teile`) |
 | `items[].glb` | optional, Pfad in der künftigen Bibliothek `~/jimmy/data/modelle/` (`…/name.glb`, kein `..`) |
 | `items[].geraet` | `{"art": "hue|bambu|pc|openrgb|firetv", "ref": "…"}` oder `null`. Hue-`ref` = Licht-ID oder Lichtname an der Bridge |
-| `scan`, `anchors` | optional, Objekt bzw. Liste, werden unverändert gespeichert (Raum-Abgleich der Quest: local-floor → Raum-Frame); zusammen max. 5 MB |
+| `scan`, `anchors` | optional, Objekt bzw. Liste, werden unverändert gespeichert (Raum-Abgleich der Quest: local-floor → Raum-Frame); zusammen max. 5 MB. Der volle Raum-Scan der Quest gehört nach `PUT /api/room/scan` (unten). |
 
 ### `GET /api/room` → Raummodell
+Seit 2026-12-07 zusätzlich `scan_info` (nur lesen, wird bei `PUT /api/room` ignoriert): `null` ohne Raum-Scan, sonst
+```json
+"scan_info": { "erfasst": "2026-12-07T23:30:00Z", "empfangen": "2026-12-07 23:31:02", "geraet": "Quest 3",
+  "frame": "local-floor", "ebenen": 9, "meshes": 14, "punkte": 48211, "dreiecke": 90112,
+  "labels": { "wall": 5, "table": 2, "floor": 1, "couch": 1 }, "groesse": 2481233 }
+```
+
+### Raum-Scan der Quest: `PUT /api/room/scan` / `GET /api/room/scan`
+Die Quest schickt ihr Raum-Mesh + Ebenen (WebXR `mesh-detection`/`plane-detection`) mit semantischen Labels, damit Jimmy das Zimmer kennt. Datei am Pi: `~/jimmy/data/room-scan.json` (chmod 600, ein Scan, der neue ersetzt den alten). Koordinaten im WebXR-Frame `local-floor` (Meter, y oben), nicht im Raum-Frame oben; zum Umrechnen dient `anker`.
+```json
+{ "version": 1, "frame": "local-floor", "erfasst": "2026-12-07T23:30:00Z", "geraet": "Quest 3",
+  "ebenen": [{ "id": "p1", "label": "table", "orientierung": "horizontal",
+               "pose": { "p": [0.1, 0.74, -0.5], "q": [0, 0, 0, 1] }, "polygon": [[-0.4, -0.3], [0.4, -0.3], [0.4, 0.3]] }],
+  "meshes": [{ "id": "m1", "label": "table", "pose": { "p": [0, 0, 0], "q": [0, 0, 0, 1] },
+               "positionen": "<base64 Float32 x,y,z …>", "indizes": "<base64 Uint32, Dreiecke>" }],
+  "anker": { "boden_y": 0, "hinweis": "…" } }
+```
+Body bis 20 MB, darf mit `Content-Encoding: gzip` kommen (entpackt ebenfalls max. 20 MB). Prüfung (`400` mit Grund, sonst nichts gespeichert):
+- `version` = 1; `ebenen`/`meshes` Listen (je max. 500, nicht beide leer); `id` je `[A-Za-z0-9_.:-]{1,64}` (fehlt sie: `p1`/`m1` …), keine doppelten.
+- `label` kurzer Text, wird klein geschrieben und auf `a-z 0-9 _ -` und Leerzeichen gekürzt (max. 40, leer → `unbekannt`), z. B. `table`, `wall`, `floor`, `ceiling`, `couch`, `door frame`, `global mesh`.
+- `pose.p` 3 Zahlen (±100 m), `pose.q` 4 Zahlen, Einheits-Quaternion; `polygon` 3–1000 Punkte `[x,z]` (Ebenen-lokal).
+- `positionen` gültiges base64, Vielfaches von 12 Bytes, alle Werte endlich und ±100 m, max. 12 MB je Mesh; `indizes` gültiges base64 Uint32, Anzahl durch 3 teilbar, jeder Index < Punktzahl, max. 16 MB je Mesh. Byte-Reihenfolge little endian (wie JS-TypedArrays).
+- `frame` (max. 30 Zeichen, Standard `local-floor`), `erfasst` (max. 40), `geraet` (max. 60) optional; `anker` Objekt; unbekannte Zusatzfelder (z. B. `tiefenpunkte`) bleiben erhalten, zusammen mit `anker` max. 3 MB.
+
+Antwort `200`:
+```json
+{ "ok": true, "groesse": 2481233, "ebenen": 9, "meshes": 14, "punkte": 48211, "dreiecke": 90112, "labels": { "wall": 5, "table": 2 } }
+```
+Fehler: `400` kaputt (z. B. `{"detail": "meshes[0].indizes: Index ausserhalb der Punkte"}`), `413` zu groß, `415` anderes Content-Encoding als gzip.
+`GET /api/room/scan` → der gespeicherte Scan (geprüftes JSON wie oben, plus `empfangen`, `punkte`, `dreiecke`), `404` wenn noch keiner da ist.
+
 ### `PUT /api/room` Body = ganzes Raummodell → gespeichertes (geprüftes) Modell; `400` wenn kaputt (z. B. `items` keine Liste)
 
 ### `GET /api/room/devices`

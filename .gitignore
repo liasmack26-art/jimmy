@@ -42,3 +42,8 @@ app/dist/
 .claude/
 .vscode/
 *.log
+
+# 3D-Modell-Bibliothek: GLBs liegen nur am Pi (~/jimmy/data/modelle), nie ins Git
+server/modelle-quellen/*.glb
+server/modelle-quellen/*.gltf
+server/modelle-quellen/node_modules/

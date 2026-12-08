@@ -6,8 +6,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from . import (auth, chat, claude_tab, config, crud, db, location, mindmaps, models3d, panel, push, questlog, room,
-               scheduler, school, stt, tag, todos, tts, weather)
+from . import (auth, chat, claude_tab, config, crud, db, location, mindmaps, modellbib, models3d, panel, push,
+               questlog, room, scheduler, school, stt, tag, todos, tts, weather)
 from .auth import require_login
 from .db import meta_get
 from .util import get_settings, now_iso, update_settings
@@ -51,7 +51,7 @@ async def security(request: Request, call_next):
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith("/api/") and not request.url.path.startswith("/api/models/library/"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -106,6 +106,8 @@ app.include_router(push.router)
 app.include_router(crud.events)
 app.include_router(tts.router)
 app.include_router(stt.router)
+app.include_router(stt.live_router)  # WebSocket /api/stt/live (Login in der ersten Nachricht)
+app.include_router(modellbib.router)   # vor models3d, sonst faengt /api/models/{mid} "library" ab
 app.include_router(models3d.router)
 app.include_router(questlog.router)
 app.include_router(room.router)

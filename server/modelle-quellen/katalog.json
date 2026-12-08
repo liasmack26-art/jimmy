@@ -1,0 +1,1341 @@
+[
+ {
+  "id": "saturn_v",
+  "name": "Saturn-V-Rakete",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "rakete",
+   "mondrakete",
+   "apollo",
+   "saturn v",
+   "trägerrakete"
+  ],
+  "schlagworte_en": [
+   "rocket",
+   "saturn v",
+   "moon rocket",
+   "apollo",
+   "launch vehicle"
+  ],
+  "datei": "saturn_v.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Saturn%20V",
+  "autor": "NASA",
+  "groesse": 731992,
+  "teile": 22,
+  "skala_m": 0.7
+ },
+ {
+  "id": "apollo_mondfaehre",
+  "name": "Apollo-Mondfähre",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "mondfähre",
+   "mondlandefähre",
+   "lunar module",
+   "apollo",
+   "mondlandung"
+  ],
+  "schlagworte_en": [
+   "lunar module",
+   "lem",
+   "apollo lander",
+   "moon landing"
+  ],
+  "datei": "apollo_mondfaehre.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Apollo%20Lunar%20Module",
+  "autor": "NASA",
+  "groesse": 2094708,
+  "teile": 134,
+  "skala_m": 0.35
+ },
+ {
+  "id": "space_shuttle",
+  "name": "Space Shuttle",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "raumfähre",
+   "shuttle",
+   "orbiter",
+   "raumgleiter"
+  ],
+  "schlagworte_en": [
+   "space shuttle",
+   "orbiter",
+   "shuttle"
+  ],
+  "datei": "space_shuttle.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/djxolbz_CYC",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 2205836,
+  "teile": 1,
+  "skala_m": 0.6
+ },
+ {
+  "id": "iss",
+  "name": "Internationale Raumstation ISS",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "raumstation",
+   "iss",
+   "weltraumstation"
+  ],
+  "schlagworte_en": [
+   "space station",
+   "iss",
+   "international space station"
+  ],
+  "datei": "iss.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/d3Fq5H6ne8E",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 3389164,
+  "teile": 1,
+  "skala_m": 0.6
+ },
+ {
+  "id": "hubble",
+  "name": "Hubble-Weltraumteleskop",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "hubble",
+   "weltraumteleskop",
+   "teleskop im all"
+  ],
+  "schlagworte_en": [
+   "hubble",
+   "space telescope"
+  ],
+  "datei": "hubble.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Hubble%20Space%20Telescope%20%28A%29",
+  "autor": "NASA",
+  "groesse": 1015664,
+  "teile": 1,
+  "skala_m": 0.45
+ },
+ {
+  "id": "james_webb",
+  "name": "James-Webb-Weltraumteleskop",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "james webb",
+   "jwst",
+   "webb teleskop",
+   "weltraumteleskop"
+  ],
+  "schlagworte_en": [
+   "james webb",
+   "jwst",
+   "webb telescope",
+   "space telescope"
+  ],
+  "datei": "james_webb.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/James%20Webb%20Space%20Telescope%20%28B%29",
+  "autor": "NASA",
+  "groesse": 5107296,
+  "teile": 1,
+  "skala_m": 0.5
+ },
+ {
+  "id": "perseverance",
+  "name": "Mars-Rover Perseverance",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "marsrover",
+   "rover",
+   "perseverance",
+   "mars-rover"
+  ],
+  "schlagworte_en": [
+   "mars rover",
+   "rover",
+   "perseverance"
+  ],
+  "datei": "perseverance.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Mars%202020%20Perseverance%20Rover",
+  "autor": "NASA",
+  "groesse": 5751040,
+  "teile": 68,
+  "skala_m": 0.4
+ },
+ {
+  "id": "ingenuity",
+  "name": "Mars-Hubschrauber Ingenuity",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "ingenuity",
+   "marshubschrauber",
+   "mars helikopter",
+   "drohne"
+  ],
+  "schlagworte_en": [
+   "ingenuity",
+   "mars helicopter",
+   "drone"
+  ],
+  "datei": "ingenuity.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Ingenuity%20Mars%20Helicopter",
+  "autor": "NASA",
+  "groesse": 972992,
+  "teile": 11,
+  "skala_m": 0.3
+ },
+ {
+  "id": "voyager",
+  "name": "Raumsonde Voyager",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "voyager",
+   "raumsonde",
+   "sonde"
+  ],
+  "schlagworte_en": [
+   "voyager",
+   "space probe",
+   "probe"
+  ],
+  "datei": "voyager.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Voyager%20Probe%20%28B%29",
+  "autor": "NASA",
+  "groesse": 928176,
+  "teile": 4,
+  "skala_m": 0.45
+ },
+ {
+  "id": "cassini",
+  "name": "Raumsonde Cassini-Huygens",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "cassini",
+   "huygens",
+   "saturnsonde",
+   "raumsonde"
+  ],
+  "schlagworte_en": [
+   "cassini",
+   "huygens",
+   "saturn probe",
+   "space probe"
+  ],
+  "datei": "cassini.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Cassini-Huygens%20%28A%29",
+  "autor": "NASA",
+  "groesse": 1175848,
+  "teile": 11,
+  "skala_m": 0.45
+ },
+ {
+  "id": "parker_sonde",
+  "name": "Parker-Sonnensonde",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "parker",
+   "sonnensonde",
+   "parker solar probe"
+  ],
+  "schlagworte_en": [
+   "parker solar probe",
+   "sun probe"
+  ],
+  "datei": "parker_sonde.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Parker%20Solar%20Probe",
+  "autor": "NASA",
+  "groesse": 1469300,
+  "teile": 14,
+  "skala_m": 0.35
+ },
+ {
+  "id": "astronaut",
+  "name": "Astronaut",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "astronaut",
+   "raumfahrer",
+   "kosmonaut"
+  ],
+  "schlagworte_en": [
+   "astronaut",
+   "spaceman",
+   "cosmonaut"
+  ],
+  "datei": "astronaut.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Astronaut",
+  "autor": "NASA",
+  "groesse": 732128,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "spielzeugrakete",
+  "name": "Rakete (Comic)",
+  "kategorie": "Raumfahrt",
+  "schlagworte_de": [
+   "rakete",
+   "spielzeugrakete",
+   "comicrakete",
+   "raumschiff"
+  ],
+  "schlagworte_en": [
+   "rocket",
+   "rocketship",
+   "toy rocket",
+   "spaceship"
+  ],
+  "datei": "spielzeugrakete.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/a5ChWS6uW0y",
+  "autor": "Gabriel Valdivia (via Poly Pizza)",
+  "groesse": 1175156,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "sonnensystem",
+  "name": "Sonnensystem",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "sonnensystem",
+   "planeten",
+   "sonne und planeten",
+   "planetensystem"
+  ],
+  "schlagworte_en": [
+   "solar system",
+   "planets"
+  ],
+  "datei": "sonnensystem.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 445972,
+  "teile": 10,
+  "skala_m": 0.9
+ },
+ {
+  "id": "erde",
+  "name": "Erde",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "erde",
+   "erdkugel",
+   "planet erde",
+   "welt"
+  ],
+  "schlagworte_en": [
+   "earth",
+   "planet earth",
+   "world"
+  ],
+  "datei": "erde.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 442972,
+  "teile": 1,
+  "skala_m": 0.35
+ },
+ {
+  "id": "mond",
+  "name": "Mond",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "mond",
+   "erdmond"
+  ],
+  "schlagworte_en": [
+   "moon",
+   "luna"
+  ],
+  "datei": "mond.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 726708,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "mars",
+  "name": "Mars",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "mars",
+   "roter planet"
+  ],
+  "schlagworte_en": [
+   "mars",
+   "red planet"
+  ],
+  "datei": "mars.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 299812,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "jupiter",
+  "name": "Jupiter",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "jupiter",
+   "gasriese"
+  ],
+  "schlagworte_en": [
+   "jupiter",
+   "gas giant"
+  ],
+  "datei": "jupiter.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 140744,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "saturn",
+  "name": "Saturn",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "saturn",
+   "ringplanet",
+   "planet mit ringen"
+  ],
+  "schlagworte_en": [
+   "saturn",
+   "ringed planet"
+  ],
+  "datei": "saturn.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 144876,
+  "teile": 2,
+  "skala_m": 0.45
+ },
+ {
+  "id": "venus",
+  "name": "Venus",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "venus"
+  ],
+  "schlagworte_en": [
+   "venus"
+  ],
+  "datei": "venus.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 338672,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "neptun",
+  "name": "Neptun",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "neptun",
+   "eisriese"
+  ],
+  "schlagworte_en": [
+   "neptune",
+   "ice giant"
+  ],
+  "datei": "neptun.glb",
+  "lizenz": "CC0 1.0 (Modell) + Public Domain (NASA-Textur)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/Images%20and%20Textures",
+  "autor": "Jimmy-Projekt (glbbau.py), Textur: NASA",
+  "groesse": 137124,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "sonne",
+  "name": "Sonne",
+  "kategorie": "Weltraum",
+  "schlagworte_de": [
+   "sonne",
+   "stern"
+  ],
+  "schlagworte_en": [
+   "sun",
+   "star"
+  ],
+  "datei": "sonne.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 93692,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "atom",
+  "name": "Atom (Kohlenstoff, Bohrsches Modell)",
+  "kategorie": "Chemie",
+  "schlagworte_de": [
+   "atom",
+   "atommodell",
+   "kohlenstoffatom",
+   "bohr",
+   "elektronen",
+   "atomkern"
+  ],
+  "schlagworte_en": [
+   "atom",
+   "atomic model",
+   "carbon atom",
+   "bohr model",
+   "electron",
+   "nucleus"
+  ],
+  "datei": "atom.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 224300,
+  "teile": 20,
+  "skala_m": 0.4
+ },
+ {
+  "id": "wassermolekuel",
+  "name": "Wassermolekül H₂O",
+  "kategorie": "Chemie",
+  "schlagworte_de": [
+   "wassermolekül",
+   "molekül",
+   "wasser",
+   "h2o"
+  ],
+  "schlagworte_en": [
+   "water molecule",
+   "molecule",
+   "h2o",
+   "water"
+  ],
+  "datei": "wassermolekuel.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 80912,
+  "teile": 5,
+  "skala_m": 0.3
+ },
+ {
+  "id": "methan",
+  "name": "Methanmolekül CH₄",
+  "kategorie": "Chemie",
+  "schlagworte_de": [
+   "methan",
+   "ch4",
+   "molekül",
+   "tetraeder"
+  ],
+  "schlagworte_en": [
+   "methane",
+   "ch4",
+   "molecule",
+   "tetrahedron"
+  ],
+  "datei": "methan.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 136888,
+  "teile": 9,
+  "skala_m": 0.3
+ },
+ {
+  "id": "dna",
+  "name": "DNA-Doppelhelix",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "dna",
+   "dns",
+   "doppelhelix",
+   "erbgut",
+   "gene"
+  ],
+  "schlagworte_en": [
+   "dna",
+   "double helix",
+   "genome",
+   "gene"
+  ],
+  "datei": "dna.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/0e5xgkdcuEW",
+  "autor": "Zoe XR (via Poly Pizza)",
+  "groesse": 158960,
+  "teile": 20,
+  "skala_m": 0.5
+ },
+ {
+  "id": "elektromotor",
+  "name": "Elektromotor (Gleichstrom)",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "elektromotor",
+   "motor",
+   "gleichstrommotor",
+   "e-motor",
+   "anker",
+   "kommutator",
+   "spule"
+  ],
+  "schlagworte_en": [
+   "electric motor",
+   "motor",
+   "dc motor",
+   "armature",
+   "commutator",
+   "coil"
+  ],
+  "datei": "elektromotor.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 52972,
+  "teile": 20,
+  "skala_m": 0.4
+ },
+ {
+  "id": "getriebe",
+  "name": "Zahnradgetriebe",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "getriebe",
+   "zahnräder",
+   "zahnrad",
+   "übersetzung",
+   "untersetzung"
+  ],
+  "schlagworte_en": [
+   "gearbox",
+   "gears",
+   "gear",
+   "transmission",
+   "gear train"
+  ],
+  "datei": "getriebe.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "server/modelle-quellen/glbbau.py",
+  "autor": "Jimmy-Projekt (prozedural, glbbau.py)",
+  "groesse": 91580,
+  "teile": 9,
+  "skala_m": 0.4
+ },
+ {
+  "id": "gluehbirne",
+  "name": "Glühbirne",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "glühbirne",
+   "glühlampe",
+   "lampe",
+   "birne",
+   "licht"
+  ],
+  "schlagworte_en": [
+   "light bulb",
+   "bulb",
+   "lamp"
+  ],
+  "datei": "gluehbirne.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/eKaX3HRxj58",
+  "autor": "jeremy (via Poly Pizza)",
+  "groesse": 20908,
+  "teile": 1,
+  "skala_m": 0.2
+ },
+ {
+  "id": "batterie",
+  "name": "Batterie",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "batterie",
+   "akku",
+   "monozelle"
+  ],
+  "schlagworte_en": [
+   "battery",
+   "cell"
+  ],
+  "datei": "batterie.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/9gnjbN0VUUn",
+  "autor": "Bruno Oliveira (via Poly Pizza)",
+  "groesse": 22896,
+  "teile": 1,
+  "skala_m": 0.15
+ },
+ {
+  "id": "magnet",
+  "name": "Hufeisenmagnet",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "magnet",
+   "hufeisenmagnet",
+   "magnetismus"
+  ],
+  "schlagworte_en": [
+   "magnet",
+   "horseshoe magnet"
+  ],
+  "datei": "magnet.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/dD2RIIea6WR",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 18312,
+  "teile": 1,
+  "skala_m": 0.2
+ },
+ {
+  "id": "windrad",
+  "name": "Windkraftanlage",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "windrad",
+   "windkraftanlage",
+   "windkraft",
+   "windturbine"
+  ],
+  "schlagworte_en": [
+   "wind turbine",
+   "windmill",
+   "wind power"
+  ],
+  "datei": "windrad.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/3JKnKecvdMI",
+  "autor": "Colin Hopkins (via Poly Pizza)",
+  "groesse": 36164,
+  "teile": 8,
+  "skala_m": 0.5
+ },
+ {
+  "id": "solarpanel",
+  "name": "Solarmodul",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "solarmodul",
+   "solarpanel",
+   "solarzelle",
+   "photovoltaik"
+  ],
+  "schlagworte_en": [
+   "solar panel",
+   "solar cell",
+   "photovoltaic"
+  ],
+  "datei": "solarpanel.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://poly.pizza/m/ah89Y79JdT",
+  "autor": "Quaternius (via Poly Pizza)",
+  "groesse": 43724,
+  "teile": 1,
+  "skala_m": 0.35
+ },
+ {
+  "id": "mikroskop",
+  "name": "Mikroskop",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "mikroskop",
+   "lichtmikroskop"
+  ],
+  "schlagworte_en": [
+   "microscope"
+  ],
+  "datei": "mikroskop.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/05VXLT8kN4k",
+  "autor": "Colonel Cthulu (via Poly Pizza)",
+  "groesse": 33896,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "teleskop",
+  "name": "Linsenteleskop",
+  "kategorie": "Technik",
+  "schlagworte_de": [
+   "teleskop",
+   "fernrohr",
+   "linsenteleskop",
+   "refraktor"
+  ],
+  "schlagworte_en": [
+   "telescope",
+   "refractor",
+   "refracting telescope"
+  ],
+  "datei": "teleskop.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/7QMEqafOyI4",
+  "autor": "Jon Wiley (via Poly Pizza)",
+  "groesse": 276816,
+  "teile": 66,
+  "skala_m": 0.4
+ },
+ {
+  "id": "vulkan",
+  "name": "Vulkan",
+  "kategorie": "Erde",
+  "schlagworte_de": [
+   "vulkan",
+   "lava",
+   "ausbruch"
+  ],
+  "schlagworte_en": [
+   "volcano",
+   "lava",
+   "eruption"
+  ],
+  "datei": "vulkan.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/dwSigTeSMCo",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 232396,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "herz",
+  "name": "Herz (Anatomie)",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "herz",
+   "menschliches herz",
+   "anatomie",
+   "organ"
+  ],
+  "schlagworte_en": [
+   "heart",
+   "human heart",
+   "anatomy",
+   "organ"
+  ],
+  "datei": "herz.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/5POtMKIT_Ze",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 28500,
+  "teile": 1,
+  "skala_m": 0.25
+ },
+ {
+  "id": "gehirn",
+  "name": "Gehirn",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "gehirn",
+   "hirn",
+   "anatomie"
+  ],
+  "schlagworte_en": [
+   "brain",
+   "anatomy"
+  ],
+  "datei": "gehirn.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/5mPRPZkI3qt",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 204016,
+  "teile": 1,
+  "skala_m": 0.25
+ },
+ {
+  "id": "skelett",
+  "name": "Skelett",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "skelett",
+   "knochen",
+   "knochengerüst"
+  ],
+  "schlagworte_en": [
+   "skeleton",
+   "bones"
+  ],
+  "datei": "skelett.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/frU5VxsCGZJ",
+  "autor": "Alexander Brodin (via Poly Pizza)",
+  "groesse": 676140,
+  "teile": 16,
+  "skala_m": 0.5
+ },
+ {
+  "id": "schaedel",
+  "name": "Schädel",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "schädel",
+   "totenkopf",
+   "kopf knochen"
+  ],
+  "schlagworte_en": [
+   "skull"
+  ],
+  "datei": "schaedel.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://poly.pizza/m/7clFQGz5jH",
+  "autor": "Kay Lousberg (via Poly Pizza)",
+  "groesse": 29756,
+  "teile": 1,
+  "skala_m": 0.2
+ },
+ {
+  "id": "blutkoerperchen",
+  "name": "Weißes Blutkörperchen",
+  "kategorie": "Biologie",
+  "schlagworte_de": [
+   "weißes blutkörperchen",
+   "blutkörperchen",
+   "leukozyt",
+   "zelle",
+   "immunzelle"
+  ],
+  "schlagworte_en": [
+   "white blood cell",
+   "leukocyte",
+   "cell",
+   "immune cell"
+  ],
+  "datei": "blutkoerperchen.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/aoZ4DjiO35h",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 42840,
+  "teile": 1,
+  "skala_m": 0.25
+ },
+ {
+  "id": "kleinflugzeug",
+  "name": "Kleinflugzeug (Cessna-Typ)",
+  "kategorie": "Luftfahrt",
+  "schlagworte_de": [
+   "kleinflugzeug",
+   "flugzeug",
+   "cessna",
+   "sportflugzeug",
+   "propellerflugzeug",
+   "flugschein"
+  ],
+  "schlagworte_en": [
+   "small airplane",
+   "airplane",
+   "cessna",
+   "light aircraft",
+   "propeller plane"
+  ],
+  "datei": "kleinflugzeug.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/7cvx6ex-xfL",
+  "autor": "Vojtěch Balák (via Poly Pizza)",
+  "groesse": 36200,
+  "teile": 2,
+  "skala_m": 0.45
+ },
+ {
+  "id": "verkehrsflugzeug",
+  "name": "Verkehrsflugzeug",
+  "kategorie": "Luftfahrt",
+  "schlagworte_de": [
+   "flugzeug",
+   "verkehrsflugzeug",
+   "passagierflugzeug",
+   "jet",
+   "airliner"
+  ],
+  "schlagworte_en": [
+   "airplane",
+   "airliner",
+   "plane",
+   "passenger jet",
+   "jet"
+  ],
+  "datei": "verkehrsflugzeug.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/8ciDd9k8wha",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 236520,
+  "teile": 7,
+  "skala_m": 0.5
+ },
+ {
+  "id": "hubschrauber",
+  "name": "Hubschrauber",
+  "kategorie": "Luftfahrt",
+  "schlagworte_de": [
+   "hubschrauber",
+   "helikopter",
+   "heli"
+  ],
+  "schlagworte_en": [
+   "helicopter",
+   "heli",
+   "chopper"
+  ],
+  "datei": "hubschrauber.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/eb7b31pjGtQ",
+  "autor": "jeremy (via Poly Pizza)",
+  "groesse": 45208,
+  "teile": 1,
+  "skala_m": 0.45
+ },
+ {
+  "id": "haengegleiter",
+  "name": "Hängegleiter",
+  "kategorie": "Luftfahrt",
+  "schlagworte_de": [
+   "hängegleiter",
+   "drachen",
+   "drachenflieger",
+   "gleitschirm",
+   "paragliding"
+  ],
+  "schlagworte_en": [
+   "hang glider",
+   "glider",
+   "paraglider"
+  ],
+  "datei": "haengegleiter.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/4WmEAyjrvW5",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 14512,
+  "teile": 1,
+  "skala_m": 0.5
+ },
+ {
+  "id": "milchlaster",
+  "name": "Lastwagen (Milchlaster)",
+  "kategorie": "Fahrzeuge",
+  "schlagworte_de": [
+   "lastwagen",
+   "lkw",
+   "laster",
+   "milchlaster"
+  ],
+  "schlagworte_en": [
+   "truck",
+   "milk truck",
+   "lorry"
+  ],
+  "datei": "milchlaster.glb",
+  "lizenz": "CC BY 4.0",
+  "quelle_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMilkTruck",
+  "autor": "Cesium",
+  "groesse": 369980,
+  "teile": 3,
+  "skala_m": 0.4
+ },
+ {
+  "id": "feuerwehrauto",
+  "name": "Feuerwehrauto",
+  "kategorie": "Fahrzeuge",
+  "schlagworte_de": [
+   "feuerwehrauto",
+   "feuerwehr",
+   "löschfahrzeug",
+   "auto"
+  ],
+  "schlagworte_en": [
+   "fire truck",
+   "firetruck",
+   "fire engine"
+  ],
+  "datei": "feuerwehrauto.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://kenney.nl/assets/car-kit",
+  "autor": "Kenney (kenney.nl)",
+  "groesse": 244876,
+  "teile": 6,
+  "skala_m": 0.35
+ },
+ {
+  "id": "dampflok",
+  "name": "Dampflok",
+  "kategorie": "Fahrzeuge",
+  "schlagworte_de": [
+   "dampflok",
+   "lokomotive",
+   "zug",
+   "eisenbahn",
+   "dampfmaschine"
+  ],
+  "schlagworte_en": [
+   "steam locomotive",
+   "locomotive",
+   "train",
+   "steam engine"
+  ],
+  "datei": "dampflok.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/8si3z2CBUuc",
+  "autor": "Jarlan Perez (via Poly Pizza)",
+  "groesse": 1037516,
+  "teile": 1,
+  "skala_m": 0.45
+ },
+ {
+  "id": "fahrrad",
+  "name": "Fahrrad",
+  "kategorie": "Fahrzeuge",
+  "schlagworte_de": [
+   "fahrrad",
+   "rad",
+   "velo"
+  ],
+  "schlagworte_en": [
+   "bicycle",
+   "bike"
+  ],
+  "datei": "fahrrad.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/19VoUuA2pcN",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 2394132,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "fuchs",
+  "name": "Fuchs",
+  "kategorie": "Tiere",
+  "schlagworte_de": [
+   "fuchs"
+  ],
+  "schlagworte_en": [
+   "fox"
+  ],
+  "datei": "fuchs.glb",
+  "lizenz": "CC BY 4.0 + CC0 1.0",
+  "quelle_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox",
+  "autor": "PixelMannen, tomkranis, @AsoboStudio and @scurest",
+  "groesse": 162852,
+  "teile": 1,
+  "skala_m": 0.35
+ },
+ {
+  "id": "t_rex",
+  "name": "Tyrannosaurus Rex",
+  "kategorie": "Tiere",
+  "schlagworte_de": [
+   "t-rex",
+   "tyrannosaurus",
+   "dinosaurier",
+   "dino"
+  ],
+  "schlagworte_en": [
+   "t-rex",
+   "tyrannosaurus",
+   "dinosaur",
+   "dino"
+  ],
+  "datei": "t_rex.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://poly.pizza/m/UYtneO5FpF",
+  "autor": "Quaternius (via Poly Pizza)",
+  "groesse": 336568,
+  "teile": 1,
+  "skala_m": 0.45
+ },
+ {
+  "id": "triceratops",
+  "name": "Triceratops",
+  "kategorie": "Tiere",
+  "schlagworte_de": [
+   "triceratops",
+   "dinosaurier",
+   "dino"
+  ],
+  "schlagworte_en": [
+   "triceratops",
+   "dinosaur"
+  ],
+  "datei": "triceratops.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://poly.pizza/m/IGvrUqGrRM",
+  "autor": "Quaternius (via Poly Pizza)",
+  "groesse": 309684,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "pferd",
+  "name": "Pferd",
+  "kategorie": "Tiere",
+  "schlagworte_de": [
+   "pferd",
+   "ross"
+  ],
+  "schlagworte_en": [
+   "horse"
+  ],
+  "datei": "pferd.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://poly.pizza/m/qvTrSG9pZF",
+  "autor": "Quaternius (via Poly Pizza)",
+  "groesse": 1108124,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "elefant",
+  "name": "Elefant",
+  "kategorie": "Tiere",
+  "schlagworte_de": [
+   "elefant"
+  ],
+  "schlagworte_en": [
+   "elephant"
+  ],
+  "datei": "elefant.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/a27MA0rXyyj",
+  "autor": "Poly by Google (via Poly Pizza)",
+  "groesse": 1094848,
+  "teile": 1,
+  "skala_m": 0.4
+ },
+ {
+  "id": "hammer",
+  "name": "Hammer",
+  "kategorie": "Werkzeuge",
+  "schlagworte_de": [
+   "hammer"
+  ],
+  "schlagworte_en": [
+   "hammer"
+  ],
+  "datei": "hammer.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Hammer",
+  "autor": "NASA",
+  "groesse": 33504,
+  "teile": 1,
+  "skala_m": 0.3
+ },
+ {
+  "id": "schraubenschluessel",
+  "name": "Schraubenschlüssel",
+  "kategorie": "Werkzeuge",
+  "schlagworte_de": [
+   "schraubenschlüssel",
+   "maulschlüssel",
+   "schlüssel"
+  ],
+  "schlagworte_en": [
+   "wrench",
+   "spanner"
+  ],
+  "datei": "schraubenschluessel.glb",
+  "lizenz": "Public Domain (NASA, frei und ohne Copyright)",
+  "quelle_url": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Wrench",
+  "autor": "NASA",
+  "groesse": 150240,
+  "teile": 1,
+  "skala_m": 0.25
+ },
+ {
+  "id": "akkuschrauber",
+  "name": "Akkuschrauber",
+  "kategorie": "Werkzeuge",
+  "schlagworte_de": [
+   "akkuschrauber",
+   "bohrmaschine",
+   "bohrer"
+  ],
+  "schlagworte_en": [
+   "drill",
+   "power drill",
+   "cordless drill"
+  ],
+  "datei": "akkuschrauber.glb",
+  "lizenz": "CC BY 3.0",
+  "quelle_url": "https://poly.pizza/m/93nEcwogYE0",
+  "autor": "jeremy (via Poly Pizza)",
+  "groesse": 41908,
+  "teile": 1,
+  "skala_m": 0.25
+ },
+ {
+  "id": "sessel",
+  "name": "Sessel",
+  "kategorie": "Möbel",
+  "schlagworte_de": [
+   "sessel",
+   "stuhl",
+   "polsterstuhl"
+  ],
+  "schlagworte_en": [
+   "armchair",
+   "chair"
+  ],
+  "datei": "sessel.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SheenChair",
+  "autor": "Eric Chadwick",
+  "groesse": 4125648,
+  "teile": 4,
+  "skala_m": 0.4
+ },
+ {
+  "id": "schreibtisch",
+  "name": "Schreibtisch",
+  "kategorie": "Möbel",
+  "schlagworte_de": [
+   "schreibtisch",
+   "tisch",
+   "arbeitstisch"
+  ],
+  "schlagworte_en": [
+   "desk",
+   "table"
+  ],
+  "datei": "schreibtisch.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://kenney.nl/assets/furniture-kit",
+  "autor": "Kenney (kenney.nl)",
+  "groesse": 15048,
+  "teile": 2,
+  "skala_m": 0.4
+ },
+ {
+  "id": "bett",
+  "name": "Bett",
+  "kategorie": "Möbel",
+  "schlagworte_de": [
+   "bett"
+  ],
+  "schlagworte_en": [
+   "bed"
+  ],
+  "datei": "bett.glb",
+  "lizenz": "CC0 1.0",
+  "quelle_url": "https://kenney.nl/assets/furniture-kit",
+  "autor": "Kenney (kenney.nl)",
+  "groesse": 18636,
+  "teile": 3,
+  "skala_m": 0.45
+ }
+]

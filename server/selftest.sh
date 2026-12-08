@@ -99,6 +99,16 @@ MG=$(curl -s -m 20 "${A[@]}" $L/api/models/$MID | $PY -c 'import sys,json; print
 [ "$(code "${A[@]}" "${J[@]}" -X PATCH $L/api/models/$MID -d '{"name":"Selbsttest-2"}')" = 200 ] && ok "Modell umbenennen" || bad "Modell umbenennen"
 [ "$(code "${A[@]}" -X DELETE $L/api/models/$MID)" = 200 ] && ok "Modell loeschen" || bad "Modell loeschen"
 [ "$(code "${A[@]}" "${J[@]}" -X POST $L/api/models -d '{"teile":[]}')" = 400 ] && ok "kaputtes Modell -> 400" || bad "kaputtes Modell nicht 400"
+# Modell-Bibliothek (fertige GLBs in ~/jimmy/data/modelle): Liste, eine Datei (Magic glTF), ohne Token 401
+LB=$(curl -s -m 20 "${A[@]}" $L/api/models/library | $PY -c 'import sys,json; d=json.load(sys.stdin); print(len(d), d[0]["id"] if d else "")' 2>/dev/null)
+LN=${LB%% *}; LID=${LB#* }
+[ -n "$LN" ] && [ "$LN" -gt 0 ] 2>/dev/null && ok "GET /api/models/library ($LN Modelle)" || bad "GET /api/models/library -> $LB"
+if [ -n "$LID" ] && [ "$LID" != "$LB" ]; then
+  MAG=$(curl -s -m 30 "${A[@]}" $L/api/models/library/$LID.glb | head -c 4)
+  [ "$MAG" = glTF ] && ok "GET /api/models/library/$LID.glb (glTF)" || bad "Bibliothek-GLB $LID -> $MAG"
+fi
+[ "$(code $L/api/models/library)" = 401 ] && ok "Bibliothek ohne Token -> 401" || bad "Bibliothek ohne Token"
+[ "$(code "${A[@]}" $L/api/models/library/gibtsnicht.glb)" = 404 ] && ok "Bibliothek unbekannt -> 404" || bad "Bibliothek unbekannt nicht 404"
 LT=$(date +%s)000
 [ "$(code "${J[@]}" -X POST $L/api/quest/log -d "{\"session\":\"selftest\",\"entries\":[{\"t\":$LT,\"lvl\":\"info\",\"msg\":\"Selbsttest ohne Token\"}]}")" = 200 ]   && ok "Quest-Log ohne Token" || bad "Quest-Log ohne Token"
 LG=$(curl -s -m 20 "${A[@]}" "$L/api/quest/log?n=5" | $PY -c 'import sys,json; print(any(e.get("msg")=="Selbsttest ohne Token" and e.get("auth") is False for e in json.load(sys.stdin)))' 2>/dev/null)
@@ -112,10 +122,46 @@ rm -f /tmp/jimmy-selftest.mp3 /tmp/jimmy-selftest.hdr
 SS=$(curl -s -m 20 "${A[@]}" $L/api/stt/status | $PY -c 'import sys,json; print(json.load(sys.stdin)["available"])' 2>/dev/null)
 [ "$SS" = True ] && ok "STT-Status: Deepgram-Key da" || { [ "$SS" = False ] && bad "STT-Status: kein Deepgram-Key" || bad "STT-Status -> $SS"; }
 [ "$(code "${A[@]}" -H 'Content-Type: text/plain' -X POST $L/api/stt -d 'kein audio')" = 415 ] && ok "STT falscher Typ -> 415" || bad "STT falscher Typ"
+# Live-Spracherkennung (WebSocket): falsches Token -> fehler; echtes Token -> bereit, 0,5 s Stille, stop -> zu.
+# Lokal und ueber den Funnel (prueft, dass WebSockets durch /jimmy durchgehen).
+stt_live() {
+  JT="$TOKEN" $PY - "$1" <<'PYEOF' 2>&1
+import asyncio, json, os, sys
+from websockets.asyncio.client import connect
+async def main(url):
+    async with connect(url, open_timeout=15) as ws:
+        await ws.send(json.dumps({"typ": "start", "token": "jmy_falsch"}))
+        if json.loads(await asyncio.wait_for(ws.recv(), 10)).get("msg") != "Nicht angemeldet":
+            return "Auth-Fehler fehlt"
+    async with connect(url, open_timeout=15) as ws:
+        await ws.send(json.dumps({"typ": "start", "token": os.environ["JT"], "rate": 16000}))
+        m = json.loads(await asyncio.wait_for(ws.recv(), 15))
+        if m.get("typ") != "bereit":
+            return f"statt bereit: {m}"
+        for _ in range(25):
+            await ws.send(b"\x00\x00" * 320)
+            await asyncio.sleep(0.02)
+        await ws.send(json.dumps({"typ": "stop"}))
+        try:
+            while True:
+                await asyncio.wait_for(ws.recv(), 10)
+        except Exception as e:  # noqa: BLE001
+            return "ok" if type(e).__name__.startswith("ConnectionClosed") else type(e).__name__
+print(asyncio.run(main(sys.argv[1])))
+PYEOF
+}
+R=$(stt_live "ws://127.0.0.1:8795/api/stt/live" | tail -1); [ "$R" = ok ] && ok "STT live (WebSocket lokal)" || bad "STT live lokal: $R"
+R=$(stt_live "wss://jarvis-pi.tailbbb2af.ts.net/jimmy/api/stt/live" | tail -1); [ "$R" = ok ] && ok "STT live ueber Funnel (wss)" || bad "STT live ueber Funnel: $R"
 
 echo "== Zimmer, Wetter, Panel"
 RM=$(curl -s -m 20 "${A[@]}" $L/api/room | $PY -c 'import sys,json; d=json.load(sys.stdin); print(d["ursprung"], len(d["items"]))' 2>/dev/null)
 case "$RM" in "ecke_boden "*) ok "GET /api/room ($RM Items)";; *) bad "GET /api/room -> $RM";; esac
+# Raum-Scan: nur lesend bzw. mit kaputtem Scan pruefen (ein echter Scan der Quest wird nie ueberschrieben)
+SI=$(curl -s -m 20 "${A[@]}" $L/api/room | $PY -c 'import sys,json; d=json.load(sys.stdin); print("scan_info" in d, (d.get("scan_info") or {}).get("ebenen"))' 2>/dev/null)
+case "$SI" in "True "*) ok "GET /api/room: scan_info ($SI)";; *) bad "GET /api/room: scan_info fehlt -> $SI";; esac
+c=$(code "${A[@]}" $L/api/room/scan); [ "$c" = 200 ] || [ "$c" = 404 ] && ok "GET /api/room/scan -> $c" || bad "GET /api/room/scan -> $c"
+[ "$(code "${A[@]}" "${J[@]}" -X PUT $L/api/room/scan -d '{"version":1,"ebenen":[],"meshes":[]}')" = 400 ] && ok "PUT /api/room/scan leer -> 400" || bad "PUT /api/room/scan leer nicht 400"
+[ "$(code -X PUT $L/api/room/scan -d '{}')" = 401 ] && ok "PUT /api/room/scan ohne Token -> 401" || bad "PUT /api/room/scan ohne Token"
 DV=$(curl -s -m 20 "${A[@]}" $L/api/room/devices | $PY -c 'import sys,json; print(len(json.load(sys.stdin)))' 2>/dev/null)
 [ -n "$DV" ] && [ "$DV" -gt 0 ] && ok "GET /api/room/devices ($DV Geraete)" || bad "GET /api/room/devices -> $DV"
 DA=$(curl -s -m 20 "${A[@]}" "${J[@]}" -X POST $L/api/room/devices/tv/action -d '{"aktion":"umschalten"}')

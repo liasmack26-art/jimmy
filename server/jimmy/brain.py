@@ -138,6 +138,10 @@ def _obj(props: dict, required: list[str]) -> dict:
 S = {"type": "string"}
 I = {"type": "integer"}
 B = {"type": "boolean"}
+# Quest-Szene (szene_steuern): Aktionen + Werte, Event ("szene", {...}) – Vertrag in API.md Abschnitt 8
+SZENE_AKTIONEN = ("zerlegen", "zusammensetzen", "wegraeumen", "alles_wegraeumen", "physik", "fenster", "wuerfel")
+SZENE_PHYSIK = ("normal", "mond", "mars", "jupiter", "schwerelos", "zeitlupe")
+SZENE_FENSTER = ("tag", "todos", "wetter")
 
 TOOLS = [
     {"name": "tagesplan_lesen", "description": "Blöcke eines Tages lesen (Standard: heute), mit jetzigem Block und offenen Vorschlägen.",
@@ -205,10 +209,18 @@ TOOLS = [
     {"name": "standort_lesen", "description": "Letzten Standort und Region (zuhause/schule/gym …) lesen.",
      "input_schema": _obj({}, [])},
     {"name": "kosten_lesen", "description": "Jimmys API-Kosten heute/Monat lesen.", "input_schema": _obj({}, [])},
+    {"name": "modell_suchen",
+     "description": "IMMER ZUERST nehmen, wenn Lias etwas sehen, anschauen, zerlegen oder erklärt haben will: sucht in "
+                    "der Bibliothek fertiger, gut aussehender 3D-Modelle (Raumfahrt, Planeten, Atom, Moleküle, "
+                    "Elektromotor, Getriebe, Organe, Flugzeuge, Fahrzeuge, Tiere, Werkzeuge, Möbel …) und stellt den "
+                    "besten Treffer sofort vor Lias in die Quest. Nur wenn nichts passt, modell_bauen nehmen.",
+     "input_schema": _obj({"suchbegriff": {**S, "description": "Was Lias sehen will, kurz, deutsch oder englisch "
+                                                               "(z. B. Rakete, Herz, Elektromotor, Saturn)"}},
+                          ["suchbegriff"])},
     {"name": "modell_bauen",
      "description": "Ein 3D-Modell bauen (aus einfachen Formen) und im Regal speichern. In der Meta Quest erscheint es "
-                    "dann vor Lias. Für alles, was Lias sehen, anschauen, zerlegen oder erklärt haben will "
-                    "(Flugzeug, Rakete, Motor, Molekül, Würfel …). Dauert ein paar Sekunden.",
+                    "dann vor Lias. Nur wenn modell_suchen nichts Passendes gefunden hat oder Lias ausdrücklich "
+                    "ein selbst gebautes/verändertes Modell will. Dauert ein paar Sekunden.",
      "input_schema": _obj({"beschreibung": {**S, "description": "Was gebaut werden soll, mit allen Wünschen von Lias "
                                                                "(Details, Farben, Größe, was man zerlegen können soll)"},
                            "name": {**S, "description": "kurzer Name fürs Regal, z. B. Flugzeug"}}, ["beschreibung"])},
@@ -218,10 +230,17 @@ TOOLS = [
      "input_schema": _obj({"id": I, "name": S}, [])},
     {"name": "szene_steuern",
      "description": "3D-Szene in der Quest steuern: zerlegen (Explosionsansicht), zusammensetzen, wegraeumen "
-                    "(ein Modell, ohne modell_id das zuletzt gezeigte), alles_wegraeumen.",
+                    "(ein Modell, ohne modell_id das zuletzt gezeigte), alles_wegraeumen, physik (Schwerkraft/"
+                    "Zeit umschalten, Feld modus), fenster (Hologramm-Fenster an die Wand hängen, Feld inhalt: "
+                    "tag = Tagesplan, todos, wetter; NUR wenn Lias es ausdrücklich sagt), wuerfel (den Würfel "
+                    "zu Lias herbeirufen).",
      "input_schema": _obj({"aktion": {"type": "string", "enum": ["zerlegen", "zusammensetzen", "wegraeumen",
-                                                                "alles_wegraeumen"]},
-                           "modell_id": I}, ["aktion"])},
+                                                                "alles_wegraeumen", "physik", "fenster", "wuerfel"]},
+                           "modell_id": I,
+                           "modus": {"type": "string", "enum": list(SZENE_PHYSIK),
+                                     "description": "nur bei physik: normal, mond, mars, jupiter, schwerelos, zeitlupe"},
+                           "inhalt": {"type": "string", "enum": list(SZENE_FENSTER),
+                                      "description": "nur bei fenster: tag, todos oder wetter"}}, ["aktion"])},
 ]
 
 TOOL_LABELS = {
@@ -238,7 +257,7 @@ TOOL_LABELS = {
     "notiz_ersetzen": "Ändere eine Notiz", "notiz_anlegen": "Lege eine Notiz an", "push_senden": "Schicke einen Push",
     "claude_sessions_lesen": "Schaue nach deinen Claude-Sessions", "claude_antworten": "Antworte Claude",
     "standort_lesen": "Schaue, wo du bist", "kosten_lesen": "Schaue auf die Kosten",
-    "modell_bauen": "Baue ein 3D-Modell", "modelle_lesen": "Schaue ins Regal", "modell_laden": "Hole ein Modell",
+    "modell_suchen": "Suche ein 3D-Modell", "modell_bauen": "Baue ein 3D-Modell", "modelle_lesen": "Schaue ins Regal", "modell_laden": "Hole ein Modell",
     "szene_steuern": "Bewege die 3D-Szene",
 }
 
@@ -444,6 +463,16 @@ def run_tool(name: str, a: dict, ctx: dict) -> object:
         return location.latest()
     if name == "kosten_lesen":
         return {k: v for k, v in costs().items() if k != "days"}
+    if name == "modell_suchen":
+        from . import modellbib
+        treffer = modellbib.suche(a.get("suchbegriff") or "")
+        if not treffer:
+            return "Nicht in der Bibliothek, baue es mit modell_bauen."
+        t = treffer[0]
+        ctx.setdefault("events", []).append(("modell_glb", modellbib.event_daten(t)))
+        return {"id": t["id"], "name": t["name"], "teile": t["teile"], "lizenz": t["lizenz"], "autor": t["autor"],
+                "weitere": [x["name"] for x in treffer[1:4]],
+                "hinweis": "Steht jetzt vor Lias (in der Quest). Passt es nicht, nochmal genauer suchen oder bauen."}
     if name == "modell_bauen":
         return build_model(a["beschreibung"], a.get("name"), ctx)
     if name == "modelle_lesen":
@@ -457,12 +486,23 @@ def run_tool(name: str, a: dict, ctx: dict) -> object:
         ctx.setdefault("events", []).append(("modell", {"id": m["id"], "name": m["name"], "teile": m["teile"]}))
         return {**m, "hinweis": "Steht jetzt vor Lias (in der Quest)."}
     if name == "szene_steuern":
-        if a.get("aktion") not in ("zerlegen", "zusammensetzen", "wegraeumen", "alles_wegraeumen"):
-            raise ToolError("aktion: zerlegen, zusammensetzen, wegraeumen oder alles_wegraeumen")
-        ev = {"aktion": a["aktion"]}
-        if a.get("modell_id"):
+        akt = a.get("aktion")
+        if akt not in SZENE_AKTIONEN:
+            raise ToolError("aktion: " + ", ".join(SZENE_AKTIONEN))
+        ev = {"aktion": akt}
+        if akt == "physik":
+            if a.get("modus") not in SZENE_PHYSIK:
+                raise ToolError("physik braucht modus: " + ", ".join(SZENE_PHYSIK))
+            ev["modus"] = a["modus"]
+        elif akt == "fenster":
+            if a.get("inhalt") not in SZENE_FENSTER:
+                raise ToolError("fenster braucht inhalt: " + ", ".join(SZENE_FENSTER))
+            ev["inhalt"] = a["inhalt"]
+        elif akt != "wuerfel" and a.get("modell_id"):
             ev["modell_id"] = int(a["modell_id"])
         ctx.setdefault("events", []).append(("szene", ev))
+        if akt == "fenster":
+            return "Erledigt: Lias zeichnet jetzt mit dem Finger ein Rechteck an die Wand, dort erscheint das Fenster."
         return "Erledigt (in der Quest)."
     raise ToolError(f"Unbekanntes Werkzeug {name}")
 
@@ -480,8 +520,29 @@ def _tool_result(name: str, a: dict, ctx: dict) -> tuple[str, bool]:
 
 # ---------- Chat ----------
 
-QUEST_CONTEXT = ("Lias ist in der Meta Quest 3 (Mixed Reality). 3D-Dinge baust du mit modell_bauen, steuerst sie "
-                 "mit szene_steuern. Kurz antworten.")
+QUEST_CONTEXT = (
+    "Lias ist in der Meta Quest 3 (Mixed Reality, Hologramm-Labor) und redet live mit dir, er kann dich jederzeit "
+    "unterbrechen. Rede wie ein Mensch, locker und natürlich, sehr kurz (meist ein Satz), keine Aufzählungen. "
+    "Beginne immer mit einem kurzen Satz, erst danach Werkzeuge. Aufträge kurz bestätigen (z. B. „Okay, mach ich.“) "
+    "und dann erledigen, nicht nachfragen, wenn klar ist, was er will. "
+    "3D-Dinge: {modelle} Steuern mit szene_steuern: zerlegen, zusammensetzen, wegraeumen, physik (normal, mond, "
+    "mars, jupiter, schwerelos, zeitlupe, z. B. bei „Mondschwerkraft“), wuerfel (Würfel herbeirufen), fenster "
+    "(Tagesplan/Todos/Wetter an die Wand, nur wenn er das ausdrücklich will). "
+    "Gesten, falls er fragt: Daumen+Zeigefinger = greifen, loslassen = fallen, mit Schwung = werfen; beide Hände "
+    "ziehen = größer/kleiner/drehen; auseinanderreißen = zerlegen, zusammenführen = zusammensetzen; mit beiden "
+    "Händen zusammendrücken = zerknüllen, Papierkugel in den Mülleimer werfen = löschen; offene Hand zu einem "
+    "Objekt ausstrecken = holt es her; Handfläche hoch + Faust = Würfel/letztes Modell rufen; Daumen+Mittelfinger "
+    "= mit dir reden; aufs linke Handgelenk schauen und mit rechts antippen = Menü am Unterarm.")
+
+
+def _quest_context() -> str:
+    """QUEST_CONTEXT mit passendem Satz zu den Modell-Werkzeugen (modell_suchen nur, wenn es das Werkzeug gibt)."""
+    if any(t["name"] == "modell_suchen" for t in TOOLS):
+        m = ("erst mit modell_suchen in der Bibliothek suchen (sieht besser aus), nur wenn nichts passt mit "
+             "modell_bauen bauen.")
+    else:
+        m = "mit modell_bauen bauen (dauert etwas, also vorher kurz bestätigen)."
+    return QUEST_CONTEXT.format(modelle=m)
 
 
 def _context_text(mode: str, client_name: str | None = None) -> str:
@@ -498,7 +559,7 @@ def _context_text(mode: str, client_name: str | None = None) -> str:
     if mode == "sprache":
         parts.append("Sprachmodus: Antwort wird vorgelesen – 1 bis 3 kurze Sätze, kein Markdown.")
     if client_name == "quest":
-        parts.append(QUEST_CONTEXT)
+        parts.append(_quest_context())
     return " ".join(parts)
 
 

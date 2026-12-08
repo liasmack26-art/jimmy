@@ -2,6 +2,7 @@
 # Spielt den Server, die Web-App (app/dist), die Quest-App (quest/dist) und das Tablet-Panel (tablet/dist), wenn gebaut, auf den Pi (~/jimmy).
 # Daten (~/jimmy/data) bleiben.
 # Aufruf (Git Bash am PC):  ./deploy.sh   (neu bauen: BUILD_APP=1, BUILD_QUEST=1 und/oder BUILD_TABLET=1 ./deploy.sh)
+# Quest-App am Pi unveraendert lassen (nur Server/App/Tablet): NO_QUEST=1 ./deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 SSH="ssh -i $HOME/.ssh/id_ed25519_jarvispi lias25@jarvis-pi"
@@ -12,7 +13,8 @@ if [ "${BUILD_TABLET:-0}" = 1 ]; then (cd tablet && npm run build); fi
 
 PARTS="server app/dist"
 QUEST=0
-if [ -f quest/dist/index.html ]; then PARTS="$PARTS quest/dist"; QUEST=1; else echo "Hinweis: quest/dist fehlt, Quest-App wird nicht aufgespielt."; fi
+if [ "${NO_QUEST:-0}" = 1 ]; then echo "Hinweis: NO_QUEST=1, Quest-App am Pi bleibt wie sie ist.";
+elif [ -f quest/dist/index.html ]; then PARTS="$PARTS quest/dist"; QUEST=1; else echo "Hinweis: quest/dist fehlt, Quest-App wird nicht aufgespielt."; fi
 TABLET=0
 if [ -f tablet/dist/index.html ]; then PARTS="$PARTS tablet/dist"; TABLET=1; else echo "Hinweis: tablet/dist fehlt, Tablet-Panel wird nicht aufgespielt."; fi
 
